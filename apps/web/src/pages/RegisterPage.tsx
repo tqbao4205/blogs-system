@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
-import { Button, Card, Input, PasswordInput } from '../components/ui';
+import { Button, Card, Input, PasswordInput, Toast } from '../components/ui';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -36,12 +36,13 @@ export function RegisterPage() {
           <p className="text-sm text-ghost-muted">Join Blogs System as a member</p>
         </div>
 
+        {error && <Toast message={error} tone="danger" onClose={() => setError('')} />}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Display name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required minLength={2} maxLength={60} />
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
           <PasswordInput label="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />
-          {error && <p className="text-sm text-ghost-danger">{error}</p>}
           <Button type="submit" className="w-full">Sign up</Button>
           <p className="text-center text-xs text-ghost-muted">
             Already have an account? <Link to="/auth/login" className="text-ghost-ink hover:underline">Sign in</Link>
