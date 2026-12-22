@@ -1,0 +1,12 @@
+{
+  "realm": "blogs-system",
+  "enabled": true,
+  "displayName": "Blogs System",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": true
+}
