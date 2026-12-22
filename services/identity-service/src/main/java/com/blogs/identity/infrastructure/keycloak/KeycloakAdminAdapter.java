@@ -48,6 +48,7 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
         user.setUsername(email.value());
         user.setEmail(email.value());
         user.setFirstName(displayName);
+        user.setLastName("-");
         user.setEnabled(true);
         user.setEmailVerified(false);
 
