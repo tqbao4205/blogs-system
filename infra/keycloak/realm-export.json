@@ -6,7 +6,7 @@
   "loginWithEmailAllowed": true,
   "registrationEmailAsUsername": true,
   "duplicateEmailsAllowed": false,
-  "verifyEmail": true,
+  "verifyEmail": false,
   "resetPasswordAllowed": true,
   "rememberMe": true,
   "passwordPolicy": "length(8) and digits(1) and lowerCase(1) and notEmail(undefined) and passwordHistory(3)",
