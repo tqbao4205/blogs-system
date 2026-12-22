@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @SpringBootApplication
 @EntityScan(basePackages = {"com.blogs.identity", "com.blogs.common.outbox"})
-@EnableJpaRepositories(basePackages = {"com.blogs.identity", "com.blogs.common.outbox"})
+@EnableJpaRepositories(basePackages = {"com.blogs.identity"})
 public class IdentityServiceApplication {
 
     public static void main(String[] args) {
