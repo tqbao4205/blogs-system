@@ -25,18 +25,22 @@ public class IdentityEventConsumer {
 
     @KafkaListener(topics = "${app.kafka.topics.user-events:identity.user-events}")
     public void onIdentityEvent(String payload) {
+        String idempotencyKey = null;
+        boolean acquired = false;
         try {
             JsonNode node = objectMapper.readTree(payload);
             String eventId = node.path("eventId").asText("");
             String eventType = node.path("eventType").asText("");
 
             if (!eventId.isBlank()) {
+                idempotencyKey = IDEMPOTENCY_PREFIX + eventId;
                 Boolean firstTime = redisTemplate.opsForValue()
-                        .setIfAbsent(IDEMPOTENCY_PREFIX + eventId, "1", IDEMPOTENCY_TTL);
+                        .setIfAbsent(idempotencyKey, "1", IDEMPOTENCY_TTL);
                 if (!Boolean.TRUE.equals(firstTime)) {
                     log.info("Skipping duplicate eventId={}", eventId);
                     return;
                 }
+                acquired = true;
             }
 
             switch (eventType) {
@@ -58,6 +62,9 @@ public class IdentityEventConsumer {
                 default -> log.debug("Ignoring unhandled eventType={}", eventType);
             }
         } catch (Exception e) {
+            if (acquired && idempotencyKey != null) {
+                redisTemplate.delete(idempotencyKey);
+            }
             log.error("Failed to process identity event payload={}", payload, e);
             throw new IllegalStateException("Failed to process identity event", e);
         }
