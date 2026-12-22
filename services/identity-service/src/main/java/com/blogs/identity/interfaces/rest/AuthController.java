@@ -9,6 +9,7 @@ import com.blogs.identity.application.command.RegisterMemberResult;
 import com.blogs.identity.application.command.TokenResponse;
 import com.blogs.identity.application.usecase.AuthFacadeUseCase;
 import com.blogs.identity.application.usecase.ChangePasswordUseCase;
+import com.blogs.identity.application.usecase.EmailVerificationUseCase;
 import com.blogs.identity.application.usecase.LogoutUseCase;
 import com.blogs.identity.application.usecase.RegisterMemberUseCase;
 import com.blogs.identity.interfaces.rest.dto.ChangePasswordRequest;
@@ -44,8 +45,23 @@ public class AuthController {
 
     private final RegisterMemberUseCase registerMemberUseCase;
     private final AuthFacadeUseCase authFacadeUseCase;
+    private final EmailVerificationUseCase emailVerificationUseCase;
     private final LogoutUseCase logoutUseCase;
     private final ChangePasswordUseCase changePasswordUseCase;
+
+    @PostMapping("/resend-verification")
+    @RateLimiter(name = "auth-resend-verify")
+    public ResponseEntity<ApiResponse<Void>> resendVerification(@AuthenticationPrincipal Jwt jwt) {
+        emailVerificationUseCase.resendVerification(UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(ApiResponse.okMessage("Verification email queued"));
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<ApiResponse<Void>> verifyEmail(@RequestParam String token) {
+        emailVerificationUseCase.verifyEmail(token);
+        return ResponseEntity.ok(ApiResponse.okMessage("Email verified successfully"));
+    }
 
     @PostMapping("/login")
     @RateLimiter(name = "auth-login")
