@@ -22,4 +22,6 @@ public interface IdentityProviderPort {
     void revokeSessions(UUID userId, boolean allDevices);
 
     void changePassword(UUID userId, String newPassword);
+
+    void setUserEnabled(UUID userId, boolean enabled);
 }

@@ -171,6 +171,15 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
         realm().users().get(userId.toString()).resetPassword(credential);
     }
 
+    @Override
+    @CircuitBreaker(name = CB_NAME)
+    @Retry(name = CB_NAME)
+    public void setUserEnabled(UUID userId, boolean enabled) {
+        UserRepresentation user = new UserRepresentation();
+        user.setEnabled(enabled);
+        realm().users().get(userId.toString()).update(user);
+    }
+
     private RealmResource realm() {
         return keycloak.realm(properties.getRealm());
     }
