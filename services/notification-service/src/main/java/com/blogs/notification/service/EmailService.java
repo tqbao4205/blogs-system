@@ -36,6 +36,10 @@ public class EmailService {
         sendHtml(to, "Reset your password", EmailTemplateBuilder.resetPassword(displayName, link, isAdmin));
     }
 
+    public void sendAccountSuspendedEmail(String to, String displayName) {
+        sendHtml(to, "Your account has been suspended", EmailTemplateBuilder.accountSuspended(displayName, frontendUrl));
+    }
+
     private void sendHtml(String to, String subject, String htmlBody) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

@@ -41,6 +41,17 @@ public final class EmailTemplateBuilder {
         );
     }
 
+    public static String accountSuspended(String displayName, String homeUrl) {
+        return layout(
+                "Your account has been suspended",
+                "Hi <strong>" + escape(displayName) + "</strong>,",
+                "Your Blogs System account has been suspended by an administrator. If you believe this is a mistake, please contact support.",
+                "Visit Blogs System",
+                homeUrl,
+                null
+        );
+    }
+
     private static String layout(
             String title,
             String greeting,

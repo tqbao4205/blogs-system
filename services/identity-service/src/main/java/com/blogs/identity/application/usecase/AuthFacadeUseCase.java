@@ -4,6 +4,7 @@ import com.blogs.identity.application.command.LoginCommand;
 import com.blogs.identity.application.command.TokenResponse;
 import com.blogs.identity.application.port.IdentityProviderPort;
 import com.blogs.identity.domain.exception.InvalidCredentialsException;
+import com.blogs.identity.domain.model.AccountStatus;
 import com.blogs.identity.domain.model.AuditLog;
 import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.Role;
@@ -35,6 +36,9 @@ public class AuthFacadeUseCase {
         Email email = new Email(command.email());
         UserAccount user = userAccountRepository.findByEmail(email)
                 .orElseThrow(InvalidCredentialsException::new);
+        if (user.getStatus() == AccountStatus.SUSPENDED) {
+            throw new IllegalStateException("Your account has been suspended");
+        }
         if (!user.isEmailVerified()) {
             throw new IllegalStateException("Please verify your email address before signing in");
         }

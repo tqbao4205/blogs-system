@@ -5,6 +5,7 @@ import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.application.port.IdentityProviderPort;
 import com.blogs.identity.application.query.AdminUserSummary;
 import com.blogs.identity.domain.event.AdminActionAuditedEvent;
+import com.blogs.identity.domain.event.MemberSuspendedEvent;
 import com.blogs.identity.domain.exception.UserNotFoundException;
 import com.blogs.identity.domain.model.AccountStatus;
 import com.blogs.identity.domain.model.AuditLog;
@@ -68,6 +69,13 @@ public class AdminUserUseCase {
         safeCacheService.evict("identity:profile:" + target.getId());
 
         recordAuditAndEvent(actorId, target, ACTION_SUSPEND, ipAddress, userAgent, now);
+        eventPublisherPort.publish(new MemberSuspendedEvent(
+                UUID.randomUUID(),
+                target.getId(),
+                target.getEmail().value(),
+                target.getDisplayName(),
+                now
+        ));
         return toSummary(target);
     }
 

@@ -56,6 +56,10 @@ public class IdentityEventConsumer {
                         node.path("resetToken").asText(),
                         node.path("admin").asBoolean(false)
                 );
+                case "MEMBER_SUSPENDED" -> emailService.sendAccountSuspendedEmail(
+                        node.path("email").asText(),
+                        node.path("displayName").asText()
+                );
                 default -> log.debug("Ignoring unhandled eventType={}", eventType);
             }
         } catch (Exception e) {
