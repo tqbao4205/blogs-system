@@ -12,12 +12,12 @@ import java.util.stream.Collectors;
 public abstract class BaseGlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(err -> err.getField() + ": " + err.getDefaultMessage())
                 .collect(Collectors.joining("; "));
@@ -25,17 +25,17 @@ public abstract class BaseGlobalExceptionHandler {
     }
 
     @ExceptionHandler(RequestNotPermitted.class)
-    public ResponseEntity<ApiErrorResponse> handleRateLimit(RequestNotPermitted ex) {
+    public ResponseEntity<ApiResponse<Void>> handleRateLimit(RequestNotPermitted ex) {
         return build(HttpStatus.TOO_MANY_REQUESTS, "Too many requests, please try again later");
     }
 
     @ExceptionHandler(CallNotPermittedException.class)
-    public ResponseEntity<ApiErrorResponse> handleCircuitOpen(CallNotPermittedException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleCircuitOpen(CallNotPermittedException ex) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Upstream service temporarily unavailable");
     }
 
-    protected ResponseEntity<ApiErrorResponse> build(HttpStatus status, String message) {
+    protected ResponseEntity<ApiResponse<Void>> build(HttpStatus status, String message) {
         return ResponseEntity.status(status)
-                .body(ApiErrorResponse.of(status.value(), status.getReasonPhrase(), message));
+                .body(ApiResponse.error(status.value(), message));
     }
 }

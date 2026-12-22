@@ -27,4 +27,8 @@ public record ApiResponse<T>(
     public static ApiResponse<Void> okMessage(String message) {
         return new ApiResponse<>(true, 200, message, null, Instant.now());
     }
+
+    public static ApiResponse<Void> error(int status, String message) {
+        return new ApiResponse<>(false, status, message, null, Instant.now());
+    }
 }
