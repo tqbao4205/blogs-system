@@ -1,7 +1,7 @@
 package com.blogs.common.outbox;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 
 import java.time.Instant;
@@ -22,7 +22,9 @@ public class OutboxService {
             Instant occurredAt
     ) {
         try {
-            String payload = objectMapper.writeValueAsString(eventPayload);
+            ObjectNode node = objectMapper.valueToTree(eventPayload);
+            node.put("eventType", eventType);
+            String payload = objectMapper.writeValueAsString(node);
             outboxRepository.save(new OutboxEventJpaEntity(
                     eventId,
                     aggregateType,
@@ -34,7 +36,7 @@ public class OutboxService {
                     occurredAt,
                     null
             ));
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             throw new IllegalStateException("Failed to serialize outbox event: " + eventType, e);
         }
     }
