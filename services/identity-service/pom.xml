@@ -82,6 +82,10 @@
             <groupId>com.blogs</groupId>
             <artifactId>common-security</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.blogs</groupId>
+            <artifactId>common-web</artifactId>
+        </dependency>
 
         <!-- Apache Kafka -->
         <dependency>
