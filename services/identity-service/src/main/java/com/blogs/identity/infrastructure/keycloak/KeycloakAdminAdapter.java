@@ -84,8 +84,15 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
     }
 
     @Override
+    @CircuitBreaker(name = CB_NAME)
+    @Retry(name = CB_NAME)
     public TokenResponse refreshToken(String refreshToken) {
-        throw new UnsupportedOperationException("Implemented in 2.1.3b");
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "refresh_token");
+        form.add("client_id", properties.getClientId());
+        form.add("client_secret", properties.getClientSecret());
+        form.add("refresh_token", refreshToken);
+        return requestToken(form);
     }
 
     @Override
