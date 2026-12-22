@@ -58,3 +58,18 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 |---|---|---|
 | `member` | `Registered reader account` | Độc giả đã có tài khoản, mặc định gán khi đăng ký (`UC-07`) hoặc đăng nhập OAuth (`UC-12`). |
 | `admin` | `Blog owner with full administrative access` | Chủ blog, có toàn quyền quản trị (`UC-11`, nhóm Admin). |
+
+---
+
+## Bước 5: Clients & Service Account Permissions
+
+| Client ID | Loại | Flow / Cấu hình chính | Công dụng |
+|---|---|---|---|
+| `blogs-web` | Public | Authorization Code + **PKCE `S256`**, `directAccessGrantsEnabled: false` | Giao diện Reader (`http://localhost:3000/*`, `http://localhost:5173/*`). |
+| `blogs-admin` | Public | Authorization Code + **PKCE `S256`**, `client.session.max.lifespan: 604800` (7 ngày) | Giao diện Admin (`UC-11`), tách riêng policy/TTL tối đa 7 ngày. |
+| `identity-service` | Confidential | `serviceAccountsEnabled: true`, secret dev: `identity-service-dev-secret` | Backend gọi Keycloak Admin API (tạo user, đổi mật khẩu, gửi mail verify, thu hồi session). |
+
+**Quyền Service Account (`service-account-identity-service` → `realm-management`):**
+- `manage-users` — tạo/cập nhật/khóa user, đổi mật khẩu, gửi email xác thực, thu hồi session (`UC-07`, `UC-13`, `UC-17`).
+- `view-users`, `query-users` — tra cứu thông tin user.
+- `view-realm` — đọc metadata của realm.
