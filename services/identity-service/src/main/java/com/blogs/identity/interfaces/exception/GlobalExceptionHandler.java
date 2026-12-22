@@ -2,6 +2,7 @@ package com.blogs.identity.interfaces.exception;
 
 import com.blogs.common.web.ApiResponse;
 import com.blogs.common.web.BaseGlobalExceptionHandler;
+import com.blogs.identity.domain.exception.InvalidCredentialsException;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
 import com.blogs.identity.domain.exception.UserNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends BaseGlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidCredentials(InvalidCredentialsException ex) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
 
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ApiResponse<Void>> handleUserAlreadyExists(UserAlreadyExistsException ex) {
