@@ -1,5 +1,6 @@
 package com.blogs.identity.interfaces.rest;
 
+import com.blogs.common.web.ApiResponse;
 import com.blogs.identity.application.command.ChangePasswordCommand;
 import com.blogs.identity.application.command.LogoutCommand;
 import com.blogs.identity.application.command.RegisterMemberCommand;
@@ -38,15 +39,16 @@ public class AuthController {
 
     @PostMapping("/register")
     @RateLimiter(name = "auth-register")
-    public ResponseEntity<RegisterMemberResult> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<ApiResponse<RegisterMemberResult>> register(@Valid @RequestBody RegisterRequest request) {
         RegisterMemberResult result = registerMemberUseCase.execute(
                 new RegisterMemberCommand(request.displayName(), request.email(), request.password())
         );
-        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("Member registered successfully", result));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(
+    public ResponseEntity<ApiResponse<Void>> logout(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody(required = false) LogoutRequest request
     ) {
@@ -57,11 +59,11 @@ public class AuthController {
         boolean allDevices = request != null && request.allDevices();
 
         logoutUseCase.execute(new LogoutCommand(userId, jwt.getId(), remainingTtl, allDevices));
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(ApiResponse.okMessage("Logged out successfully"));
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<Void> changePassword(
+    public ResponseEntity<ApiResponse<Void>> changePassword(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ChangePasswordRequest request,
             HttpServletRequest httpRequest
@@ -71,6 +73,6 @@ public class AuthController {
         String userAgent = httpRequest.getHeader("User-Agent");
 
         changePasswordUseCase.execute(new ChangePasswordCommand(userId, request.newPassword(), ipAddress, userAgent));
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(ApiResponse.okMessage("Password changed successfully"));
     }
 }
