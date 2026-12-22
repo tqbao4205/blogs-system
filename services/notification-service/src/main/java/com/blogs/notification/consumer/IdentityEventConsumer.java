@@ -1,0 +1,65 @@
+package com.blogs.notification.consumer;
+
+import com.blogs.notification.service.EmailService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class IdentityEventConsumer {
+
+    private static final String IDEMPOTENCY_PREFIX = "blogs:notif:processed:";
+    private static final Duration IDEMPOTENCY_TTL = Duration.ofHours(24);
+
+    private final ObjectMapper objectMapper;
+    private final StringRedisTemplate redisTemplate;
+    private final EmailService emailService;
+
+    @KafkaListener(topics = "${app.kafka.topics.user-events:identity.user-events}")
+    public void onIdentityEvent(String payload) {
+        try {
+            JsonNode node = objectMapper.readTree(payload);
+            String eventId = node.path("eventId").asText("");
+            String eventType = node.path("eventType").asText("");
+
+            if (!eventId.isBlank()) {
+                Boolean firstTime = redisTemplate.opsForValue()
+                        .setIfAbsent(IDEMPOTENCY_PREFIX + eventId, "1", IDEMPOTENCY_TTL);
+                if (!Boolean.TRUE.equals(firstTime)) {
+                    log.info("Skipping duplicate eventId={}", eventId);
+                    return;
+                }
+            }
+
+            switch (eventType) {
+                case "USER_REGISTERED" -> emailService.sendWelcomeEmail(
+                        node.path("email").asText(),
+                        node.path("displayName").asText()
+                );
+                case "VERIFICATION_EMAIL_REQUESTED" -> emailService.sendVerificationEmail(
+                        node.path("email").asText(),
+                        node.path("displayName").asText(),
+                        node.path("verificationToken").asText()
+                );
+                case "PASSWORD_RESET_REQUESTED" -> emailService.sendPasswordResetEmail(
+                        node.path("email").asText(),
+                        node.path("displayName").asText(),
+                        node.path("resetToken").asText(),
+                        node.path("admin").asBoolean(false)
+                );
+                default -> log.debug("Ignoring unhandled eventType={}", eventType);
+            }
+        } catch (Exception e) {
+            log.error("Failed to process identity event payload={}", payload, e);
+            throw new IllegalStateException("Failed to process identity event", e);
+        }
+    }
+}
