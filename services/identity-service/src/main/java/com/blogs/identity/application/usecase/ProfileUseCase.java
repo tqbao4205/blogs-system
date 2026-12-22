@@ -5,10 +5,13 @@ import com.blogs.common.storage.ObjectStorageService;
 import com.blogs.identity.application.command.UpdateProfileCommand;
 import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.application.query.ProfileResult;
+import com.blogs.identity.application.query.PublicAuthorResult;
 import com.blogs.identity.domain.event.ProfileUpdatedEvent;
 import com.blogs.identity.domain.event.UserRegisteredEvent;
 import com.blogs.identity.domain.exception.UserNotFoundException;
+import com.blogs.identity.domain.model.AccountStatus;
 import com.blogs.identity.domain.model.Email;
+import com.blogs.identity.domain.model.Role;
 import com.blogs.identity.domain.model.UserAccount;
 import com.blogs.identity.domain.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +46,21 @@ public class ProfileUseCase {
                 PROFILE_CACHE_TTL,
                 () -> userAccountRepository.findById(userId).map(this::toResult).orElse(null)
         ).orElseThrow(() -> new UserNotFoundException(userId.toString()));
+    }
+
+    @Transactional(readOnly = true)
+    public PublicAuthorResult getAuthorBySlug(String slug) {
+        return safeCacheService.getOrLoad(
+                "identity:author:" + slug,
+                PublicAuthorResult.class,
+                PROFILE_CACHE_TTL,
+                () -> userAccountRepository.findBySlug(slug)
+                        .filter(u -> u.getRole() == Role.ADMIN && u.getStatus() == AccountStatus.ACTIVE)
+                        .map(u -> new PublicAuthorResult(
+                                u.getDisplayName(), u.getSlug(), u.getBio(), u.getAvatarUrl(), u.getSocialLinks()
+                        ))
+                        .orElse(null)
+        ).orElseThrow(() -> new UserNotFoundException(slug));
     }
 
     @Transactional

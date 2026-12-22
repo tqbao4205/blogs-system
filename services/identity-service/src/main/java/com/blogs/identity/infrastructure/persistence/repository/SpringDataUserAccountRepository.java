@@ -12,6 +12,7 @@ import java.util.UUID;
 
 public interface SpringDataUserAccountRepository extends JpaRepository<UserAccountJpaEntity, UUID> {
     Optional<UserAccountJpaEntity> findByEmail(String email);
+    Optional<UserAccountJpaEntity> findBySlug(String slug);
     boolean existsByEmail(String email);
 
     @Query("""

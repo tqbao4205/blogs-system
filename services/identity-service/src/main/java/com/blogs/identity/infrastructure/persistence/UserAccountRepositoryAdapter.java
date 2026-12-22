@@ -37,6 +37,11 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     }
 
     @Override
+    public Optional<UserAccount> findBySlug(String slug) {
+        return jpaRepository.findBySlug(slug).map(mapper::toDomain);
+    }
+
+    @Override
     public boolean existsByEmail(Email email) {
         return jpaRepository.existsByEmail(email.value());
     }
