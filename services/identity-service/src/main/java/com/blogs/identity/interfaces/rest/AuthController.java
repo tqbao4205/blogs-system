@@ -2,14 +2,19 @@ package com.blogs.identity.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
 import com.blogs.identity.application.command.ChangePasswordCommand;
+import com.blogs.identity.application.command.LoginCommand;
 import com.blogs.identity.application.command.LogoutCommand;
 import com.blogs.identity.application.command.RegisterMemberCommand;
 import com.blogs.identity.application.command.RegisterMemberResult;
+import com.blogs.identity.application.command.TokenResponse;
+import com.blogs.identity.application.usecase.AuthFacadeUseCase;
 import com.blogs.identity.application.usecase.ChangePasswordUseCase;
 import com.blogs.identity.application.usecase.LogoutUseCase;
 import com.blogs.identity.application.usecase.RegisterMemberUseCase;
 import com.blogs.identity.interfaces.rest.dto.ChangePasswordRequest;
+import com.blogs.identity.interfaces.rest.dto.LoginRequest;
 import com.blogs.identity.interfaces.rest.dto.LogoutRequest;
+import com.blogs.identity.interfaces.rest.dto.RefreshTokenRequest;
 import com.blogs.identity.interfaces.rest.dto.RegisterRequest;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,13 +24,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -34,8 +43,49 @@ import java.util.UUID;
 public class AuthController {
 
     private final RegisterMemberUseCase registerMemberUseCase;
+    private final AuthFacadeUseCase authFacadeUseCase;
     private final LogoutUseCase logoutUseCase;
     private final ChangePasswordUseCase changePasswordUseCase;
+
+    @PostMapping("/login")
+    @RateLimiter(name = "auth-login")
+    public ResponseEntity<ApiResponse<TokenResponse>> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        TokenResponse tokens = authFacadeUseCase.loginMember(new LoginCommand(
+                request.email(), request.password(),
+                httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
+        ));
+        return ResponseEntity.ok(ApiResponse.ok("Login successful", tokens));
+    }
+
+    @PostMapping("/admin/login")
+    @RateLimiter(name = "auth-login")
+    public ResponseEntity<ApiResponse<TokenResponse>> loginAdmin(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        TokenResponse tokens = authFacadeUseCase.loginAdmin(new LoginCommand(
+                request.email(), request.password(),
+                httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
+        ));
+        return ResponseEntity.ok(ApiResponse.ok("Admin login successful", tokens));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Token refreshed", authFacadeUseCase.refresh(request.refreshToken())));
+    }
+
+    @GetMapping("/oauth/{provider}")
+    public ResponseEntity<ApiResponse<Map<String, String>>> oauthAuthorizeUrl(
+            @PathVariable String provider,
+            @RequestParam String redirectUri
+    ) {
+        String url = authFacadeUseCase.getOAuthUrl(provider, redirectUri);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("authorizationUrl", url)));
+    }
 
     @PostMapping("/register")
     @RateLimiter(name = "auth-register")
