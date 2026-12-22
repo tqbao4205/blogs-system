@@ -30,6 +30,11 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/blogs-system}
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -46,9 +51,22 @@ keycloak:
     client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:identity-service-dev-secret}
 
 app:
-  kafka:
-    topics:
-      user-events: identity.user-events
+  outbox:
+    topic: ${KAFKA_USER_EVENTS_TOPIC:identity.user-events}
+    relay-fixed-delay-ms: 3000
+    max-retries: 5
+  redis:
+    key-prefix: "blogs:"
+    null-value-ttl-seconds: 60
+    ttl-jitter-percent: 15
+    lock-wait-seconds: 3
+    lock-lease-seconds: 10
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-url: ${MINIO_PUBLIC_URL:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:minioadmin}
+    secret-key: ${MINIO_ROOT_PASSWORD:minioadmin}
+    bucket: ${MINIO_BUCKET:blogs-media}
 
 resilience4j:
   ratelimiter:
