@@ -3,9 +3,12 @@ package com.blogs.identity.interfaces.rest;
 import com.blogs.common.security.JwtDenylistFilter;
 import com.blogs.common.security.KeycloakJwtAuthenticationConverter;
 import com.blogs.identity.application.command.RegisterMemberResult;
+import com.blogs.identity.application.command.TokenResponse;
+import com.blogs.identity.application.usecase.AuthFacadeUseCase;
 import com.blogs.identity.application.usecase.ChangePasswordUseCase;
 import com.blogs.identity.application.usecase.LogoutUseCase;
 import com.blogs.identity.application.usecase.RegisterMemberUseCase;
+import com.blogs.identity.domain.exception.InvalidCredentialsException;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
 import com.blogs.identity.interfaces.exception.GlobalExceptionHandler;
 import jakarta.servlet.FilterChain;
@@ -27,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,6 +44,8 @@ class AuthControllerTest {
 
     @MockitoBean
     private RegisterMemberUseCase registerMemberUseCase;
+    @MockitoBean
+    private AuthFacadeUseCase authFacadeUseCase;
     @MockitoBean
     private LogoutUseCase logoutUseCase;
     @MockitoBean
@@ -130,5 +136,46 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         verify(changePasswordUseCase).execute(any());
+    }
+
+    @Test
+    void loginReturns200WithTokens() throws Exception {
+        when(authFacadeUseCase.loginMember(any()))
+                .thenReturn(new TokenResponse("acc", "ref", 900, 86400, "Bearer"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\",\"password\":\"Pass1234\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.accessToken").value("acc"));
+    }
+
+    @Test
+    void loginAdminReturns401OnInvalidCredentials() throws Exception {
+        when(authFacadeUseCase.loginAdmin(any())).thenThrow(new InvalidCredentialsException());
+
+        mockMvc.perform(post("/api/v1/auth/admin/login")
+                        .with(csrf())
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@blogs.local\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void oauthAuthorizeUrlReturns200() throws Exception {
+        when(authFacadeUseCase.getOAuthUrl("google", "http://localhost:3000/cb"))
+                .thenReturn("http://localhost:8080/auth?kc_idp_hint=google");
+
+        mockMvc.perform(get("/api/v1/auth/oauth/google")
+                        .param("redirectUri", "http://localhost:3000/cb")
+                        .with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.authorizationUrl").value("http://localhost:8080/auth?kc_idp_hint=google"));
     }
 }
