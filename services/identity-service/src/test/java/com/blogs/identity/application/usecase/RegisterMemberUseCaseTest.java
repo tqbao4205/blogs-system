@@ -2,9 +2,11 @@ package com.blogs.identity.application.usecase;
 
 import com.blogs.identity.application.command.RegisterMemberCommand;
 import com.blogs.identity.application.command.RegisterMemberResult;
+import com.blogs.identity.application.port.ActionTokenStorePort;
 import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.application.port.IdentityProviderPort;
 import com.blogs.identity.domain.event.UserRegisteredEvent;
+import com.blogs.identity.domain.event.VerificationEmailRequestedEvent;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
 import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.Role;
@@ -31,6 +33,8 @@ class RegisterMemberUseCaseTest {
     @Mock
     private IdentityProviderPort identityProviderPort;
     @Mock
+    private ActionTokenStorePort actionTokenStorePort;
+    @Mock
     private DomainEventPublisherPort eventPublisherPort;
 
     @InjectMocks
@@ -43,6 +47,7 @@ class RegisterMemberUseCaseTest {
         when(userAccountRepository.existsByEmail(email)).thenReturn(false);
         when(identityProviderPort.existsByEmail(email)).thenReturn(false);
         when(identityProviderPort.createUser(email, "Alice", "Pass1234", Role.MEMBER)).thenReturn(keycloakId);
+        when(actionTokenStorePort.issueToken(any(), any(), any())).thenReturn("verify-tok");
 
         RegisterMemberResult result = useCase.execute(new RegisterMemberCommand("Alice", "alice@example.com", "Pass1234"));
 
@@ -50,6 +55,7 @@ class RegisterMemberUseCaseTest {
         assertThat(result.role()).isEqualTo("member");
         verify(userAccountRepository).save(any());
         verify(eventPublisherPort).publish(any(UserRegisteredEvent.class));
+        verify(eventPublisherPort).publish(any(VerificationEmailRequestedEvent.class));
     }
 
     @Test

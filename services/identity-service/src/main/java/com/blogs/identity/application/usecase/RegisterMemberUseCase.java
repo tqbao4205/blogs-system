@@ -2,9 +2,11 @@ package com.blogs.identity.application.usecase;
 
 import com.blogs.identity.application.command.RegisterMemberCommand;
 import com.blogs.identity.application.command.RegisterMemberResult;
+import com.blogs.identity.application.port.ActionTokenStorePort;
 import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.application.port.IdentityProviderPort;
 import com.blogs.identity.domain.event.UserRegisteredEvent;
+import com.blogs.identity.domain.event.VerificationEmailRequestedEvent;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
 import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.Role;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,6 +26,7 @@ public class RegisterMemberUseCase {
 
     private final UserAccountRepository userAccountRepository;
     private final IdentityProviderPort identityProviderPort;
+    private final ActionTokenStorePort actionTokenStorePort;
     private final DomainEventPublisherPort eventPublisherPort;
 
     @Transactional
@@ -50,6 +54,16 @@ public class RegisterMemberUseCase {
                 user.getEmail().value(),
                 user.getDisplayName(),
                 user.getRole().toKeycloakRole(),
+                now
+        ));
+
+        String verifyToken = actionTokenStorePort.issueToken("verify", user.getId(), Duration.ofHours(24));
+        eventPublisherPort.publish(new VerificationEmailRequestedEvent(
+                UUID.randomUUID(),
+                user.getId(),
+                user.getEmail().value(),
+                user.getDisplayName(),
+                verifyToken,
                 now
         ));
 
