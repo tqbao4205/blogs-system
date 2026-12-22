@@ -1,6 +1,8 @@
 package com.blogs.identity.infrastructure.keycloak;
 
+import com.blogs.identity.application.command.TokenResponse;
 import com.blogs.identity.application.port.IdentityProviderPort;
+import com.blogs.identity.domain.exception.InvalidCredentialsException;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
 import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.Role;
@@ -14,9 +16,15 @@ import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -27,6 +35,7 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
 
     private final Keycloak keycloak;
     private final KeycloakAdminProperties properties;
+    private final RestClient restClient = RestClient.create();
 
     @Override
     @CircuitBreaker(name = CB_NAME)
@@ -58,6 +67,55 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
             RoleRepresentation roleRep = realm.roles().get(role.toKeycloakRole()).toRepresentation();
             realm.users().get(userId).roles().realmLevel().add(List.of(roleRep));
             return UUID.fromString(userId);
+        }
+    }
+
+    @Override
+    @CircuitBreaker(name = CB_NAME)
+    @Retry(name = CB_NAME)
+    public TokenResponse login(Email email, String password) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "password");
+        form.add("client_id", properties.getClientId());
+        form.add("client_secret", properties.getClientSecret());
+        form.add("username", email.value());
+        form.add("password", password);
+        return requestToken(form);
+    }
+
+    @Override
+    public TokenResponse refreshToken(String refreshToken) {
+        throw new UnsupportedOperationException("Implemented in 2.1.3b");
+    }
+
+    @Override
+    public String buildOAuthAuthorizeUrl(String provider, String redirectUri) {
+        throw new UnsupportedOperationException("Implemented in 2.1.3c");
+    }
+
+    @SuppressWarnings("unchecked")
+    private TokenResponse requestToken(MultiValueMap<String, String> form) {
+        String tokenUrl = properties.getServerUrl() + "/realms/" + properties.getRealm()
+                + "/protocol/openid-connect/token";
+        try {
+            Map<String, Object> body = restClient.post()
+                    .uri(tokenUrl)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(Map.class);
+            if (body == null || !body.containsKey("access_token")) {
+                throw new InvalidCredentialsException();
+            }
+            return new TokenResponse(
+                    (String) body.get("access_token"),
+                    (String) body.get("refresh_token"),
+                    ((Number) body.getOrDefault("expires_in", 0)).longValue(),
+                    ((Number) body.getOrDefault("refresh_expires_in", 0)).longValue(),
+                    (String) body.getOrDefault("token_type", "Bearer")
+            );
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.BadRequest ex) {
+            throw new InvalidCredentialsException();
         }
     }
 
