@@ -1,0 +1,17 @@
+package com.blogs.identity.domain.event;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record ProfileUpdatedEvent(
+        UUID eventId,
+        UUID userId,
+        String displayName,
+        String avatarUrl,
+        Instant occurredAt
+) implements DomainEvent {
+    @Override
+    public String eventType() {
+        return "PROFILE_UPDATED";
+    }
+}
