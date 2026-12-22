@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { Button, Card, Input, PasswordInput } from '../components/ui';
 
 export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const notice = (location.state as { notice?: string } | null)?.notice;
   const { setTokens } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,6 +43,8 @@ export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
           <h1 className="text-2xl font-bold tracking-tight">{isAdmin ? 'Admin Sign In' : 'Sign in'}</h1>
           <p className="text-sm text-ghost-muted">{isAdmin ? 'Access Blogs System administration' : 'Welcome back to Blogs System'}</p>
         </div>
+
+        {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-700">{notice}</p>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
