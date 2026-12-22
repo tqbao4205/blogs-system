@@ -52,12 +52,18 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 
 ---
 
-## Bước 4: Realm Roles (RBAC)
+## Bước 4: Realm Roles & Permissions (Composite RBAC)
 
-| Role | Mô tả | Công dụng |
+Sử dụng **Keycloak Composite Roles** để JWT mang sẵn cả **Role** (`member`, `admin`) lẫn **Permission** (`<resource>:<action>`), giúp mọi microservice kiểm tra quyền stateless mà không cần query DB.
+
+| Role | Loại | Kế thừa / Permissions |
 |---|---|---|
-| `member` | `Registered reader account` | Độc giả đã có tài khoản, mặc định gán khi đăng ký (`UC-07`) hoặc đăng nhập OAuth (`UC-12`). |
-| `admin` | `Blog owner with full administrative access` | Chủ blog, có toàn quyền quản trị (`UC-11`, nhóm Admin). |
+| `member` | Composite Role | `profile:write`, `bookmark:write`, `comment:write`, `comment:report` |
+| `admin` | Composite Role | Kế thừa `member` + `analytics:read`, `post:write`, `page:write`, `tag:write`, `media:write`, `comment:moderate`, `user:manage`, `newsletter:manage`, `settings:write` |
+
+Trong Spring Boot (`identity-service` và các service sau), `JwtAuthenticationConverter` sẽ map `realm_access.roles` thành:
+- `ROLE_MEMBER`, `ROLE_ADMIN` (khi kiểm tra `hasRole(...)`)
+- `profile:write`, `post:write`, ... (khi kiểm tra `hasAuthority(...)`)
 
 ---
 

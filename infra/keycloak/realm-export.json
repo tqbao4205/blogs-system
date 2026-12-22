@@ -36,12 +36,88 @@
   "roles": {
     "realm": [
       {
+        "name": "profile:write",
+        "description": "Manage own profile, password, and newsletter preference"
+      },
+      {
+        "name": "bookmark:write",
+        "description": "Add, remove, and view bookmarked posts"
+      },
+      {
+        "name": "comment:write",
+        "description": "Create, reply to, edit, and delete own comments"
+      },
+      {
+        "name": "comment:report",
+        "description": "Report violating comments"
+      },
+      {
+        "name": "analytics:read",
+        "description": "View admin dashboard and analytics"
+      },
+      {
+        "name": "post:write",
+        "description": "Manage posts, revisions, preview drafts, publish, and schedule"
+      },
+      {
+        "name": "page:write",
+        "description": "Manage and publish static pages"
+      },
+      {
+        "name": "tag:write",
+        "description": "Manage tags"
+      },
+      {
+        "name": "media:write",
+        "description": "Upload and delete media assets"
+      },
+      {
+        "name": "comment:moderate",
+        "description": "Moderate all comments and handle reports"
+      },
+      {
+        "name": "user:manage",
+        "description": "Manage member accounts (suspend/unsuspend)"
+      },
+      {
+        "name": "newsletter:manage",
+        "description": "Manage newsletter campaigns and retries"
+      },
+      {
+        "name": "settings:write",
+        "description": "Update site settings and navigation"
+      },
+      {
         "name": "member",
-        "description": "Registered reader account"
+        "description": "Registered reader account",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "profile:write",
+            "bookmark:write",
+            "comment:write",
+            "comment:report"
+          ]
+        }
       },
       {
         "name": "admin",
-        "description": "Blog owner with full administrative access"
+        "description": "Blog owner with full administrative access",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "member",
+            "analytics:read",
+            "post:write",
+            "page:write",
+            "tag:write",
+            "media:write",
+            "comment:moderate",
+            "user:manage",
+            "newsletter:manage",
+            "settings:write"
+          ]
+        }
       }
     ]
   },
