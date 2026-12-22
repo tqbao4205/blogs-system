@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Input } from '../components/ui';
+import { Button, Card, Input, PasswordInput } from '../components/ui';
 
 export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const navigate = useNavigate();
@@ -44,7 +44,7 @@ export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
-          <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+          <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
           {error && <p className="text-sm text-ghost-danger">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign in'}

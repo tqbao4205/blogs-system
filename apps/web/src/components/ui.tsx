@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function Button({
   variant = 'primary',
@@ -22,6 +23,30 @@ export function Input({ label, className = '', ...props }: React.InputHTMLAttrib
         className={`w-full rounded-md border border-ghost-border bg-white px-3 py-2 text-sm text-ghost-ink placeholder-ghost-muted focus:border-ghost-ink focus:outline-none ${className}`}
         {...props}
       />
+    </label>
+  );
+}
+
+export function PasswordInput({ label, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label className="block space-y-1.5">
+      {label && <span className="text-sm font-medium text-ghost-ink">{label}</span>}
+      <div className="relative">
+        <input
+          type={visible ? 'text' : 'password'}
+          className={`w-full rounded-md border border-ghost-border bg-white px-3 py-2 pr-10 text-sm text-ghost-ink placeholder-ghost-muted focus:border-ghost-ink focus:outline-none ${className}`}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-ghost-muted hover:text-ghost-ink"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+        >
+          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
     </label>
   );
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { Badge, Button, Card, Input } from '../components/ui';
+import { Badge, Button, Card, Input, PasswordInput } from '../components/ui';
 
 interface Profile {
   userId: string;
@@ -136,7 +136,7 @@ export function AccountPage() {
       <Card>
         <form onSubmit={handleChangePassword} className="space-y-4">
           <h2 className="text-base font-semibold">Change password</h2>
-          <Input label="New password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
+          <PasswordInput label="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
           <Button type="submit" variant="secondary">Update password</Button>
         </form>
       </Card>
