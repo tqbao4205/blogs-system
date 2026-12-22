@@ -6,7 +6,9 @@ import com.blogs.identity.application.command.RegisterMemberResult;
 import com.blogs.identity.application.command.TokenResponse;
 import com.blogs.identity.application.usecase.AuthFacadeUseCase;
 import com.blogs.identity.application.usecase.ChangePasswordUseCase;
+import com.blogs.identity.application.usecase.EmailVerificationUseCase;
 import com.blogs.identity.application.usecase.LogoutUseCase;
+import com.blogs.identity.application.usecase.PasswordResetUseCase;
 import com.blogs.identity.application.usecase.RegisterMemberUseCase;
 import com.blogs.identity.domain.exception.InvalidCredentialsException;
 import com.blogs.identity.domain.exception.UserAlreadyExistsException;
@@ -46,6 +48,10 @@ class AuthControllerTest {
     private RegisterMemberUseCase registerMemberUseCase;
     @MockitoBean
     private AuthFacadeUseCase authFacadeUseCase;
+    @MockitoBean
+    private EmailVerificationUseCase emailVerificationUseCase;
+    @MockitoBean
+    private PasswordResetUseCase passwordResetUseCase;
     @MockitoBean
     private LogoutUseCase logoutUseCase;
     @MockitoBean
@@ -177,5 +183,39 @@ class AuthControllerTest {
                         .with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.authorizationUrl").value("http://localhost:8080/auth?kc_idp_hint=google"));
+    }
+
+    @Test
+    void emailVerificationAndPasswordResetEndpointsWork() throws Exception {
+        UUID userId = UUID.randomUUID();
+        mockMvc.perform(post("/api/v1/auth/resend-verification")
+                        .with(csrf())
+                        .with(jwt().jwt(j -> j.subject(userId.toString()))))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(post("/api/v1/auth/verify-email")
+                        .with(csrf())
+                        .with(jwt())
+                        .param("token", "tok-1"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\"}"))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"rst-1\",\"newPassword\":\"NewPass123\"}"))
+                .andExpect(status().isOk());
+
+        verify(emailVerificationUseCase).resendVerification(userId);
+        verify(emailVerificationUseCase).verifyEmail("tok-1");
+        verify(passwordResetUseCase).requestPasswordReset(any(), any(), any());
+        verify(passwordResetUseCase).resetPassword(any(), any(), any(), any());
     }
 }
