@@ -32,7 +32,18 @@ public class ProfileController {
     @PreAuthorize("hasAuthority('profile:write')")
     public ResponseEntity<ApiResponse<ProfileResult>> getMyProfile(@AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        return ResponseEntity.ok(ApiResponse.ok(profileUseCase.getProfile(userId)));
+        String email = jwt.getClaimAsString("email");
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.ok(ApiResponse.ok(profileUseCase.getProfile(userId)));
+        }
+        String displayName = jwt.getClaimAsString("name");
+        if (displayName == null || displayName.isBlank()) {
+            displayName = jwt.getClaimAsString("preferred_username");
+        }
+        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
+        return ResponseEntity.ok(ApiResponse.ok(
+                profileUseCase.getOrProvisionProfile(userId, email, displayName, emailVerified)
+        ));
     }
 
     @PutMapping(value = "/me", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

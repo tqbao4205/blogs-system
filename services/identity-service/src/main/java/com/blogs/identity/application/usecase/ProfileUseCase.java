@@ -6,7 +6,9 @@ import com.blogs.identity.application.command.UpdateProfileCommand;
 import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.application.query.ProfileResult;
 import com.blogs.identity.domain.event.ProfileUpdatedEvent;
+import com.blogs.identity.domain.event.UserRegisteredEvent;
 import com.blogs.identity.domain.exception.UserNotFoundException;
+import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.UserAccount;
 import com.blogs.identity.domain.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,43 @@ public class ProfileUseCase {
                 PROFILE_CACHE_TTL,
                 () -> userAccountRepository.findById(userId).map(this::toResult).orElse(null)
         ).orElseThrow(() -> new UserNotFoundException(userId.toString()));
+    }
+
+    @Transactional
+    public ProfileResult getOrProvisionProfile(UUID userId, String email, String displayName, boolean emailVerified) {
+        return safeCacheService.getOrLoad(
+                cacheKey(userId),
+                ProfileResult.class,
+                PROFILE_CACHE_TTL,
+                () -> userAccountRepository.findById(userId)
+                        .map(this::toResult)
+                        .orElseGet(() -> provisionFromJwt(userId, email, displayName, emailVerified))
+        ).orElseThrow(() -> new UserNotFoundException(userId.toString()));
+    }
+
+    private ProfileResult provisionFromJwt(UUID userId, String rawEmail, String rawDisplayName, boolean emailVerified) {
+        Email email = new Email(rawEmail);
+        String name = (rawDisplayName == null || rawDisplayName.isBlank())
+                ? email.value().substring(0, email.value().indexOf('@'))
+                : rawDisplayName.trim();
+        if (name.length() < 2) {
+            name = name + " User";
+        }
+        Instant now = Instant.now();
+        UserAccount user = UserAccount.registerMember(userId, email, name, now);
+        if (emailVerified) {
+            user.markEmailVerified(now);
+        }
+        userAccountRepository.save(user);
+        eventPublisherPort.publish(new UserRegisteredEvent(
+                UUID.randomUUID(),
+                user.getId(),
+                user.getEmail().value(),
+                user.getDisplayName(),
+                user.getRole().toKeycloakRole(),
+                now
+        ));
+        return toResult(user);
     }
 
     @Transactional
