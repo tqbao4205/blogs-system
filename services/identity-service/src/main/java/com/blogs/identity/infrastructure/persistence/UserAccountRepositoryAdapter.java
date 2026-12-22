@@ -48,8 +48,8 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
 
     @Override
     public List<UserAccount> findAll(AccountStatus status, String emailContains, int page, int size) {
-        String statusValue = status == null ? null : status.toDbValue();
-        String emailFilter = (emailContains == null || emailContains.isBlank()) ? null : emailContains.trim();
+        String statusValue = status == null ? "" : status.toDbValue();
+        String emailFilter = (emailContains == null || emailContains.isBlank()) ? "" : emailContains.trim();
         return jpaRepository.search(statusValue, emailFilter, PageRequest.of(page, size))
                 .getContent()
                 .stream()
@@ -59,8 +59,8 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
 
     @Override
     public long count(AccountStatus status, String emailContains) {
-        String statusValue = status == null ? null : status.toDbValue();
-        String emailFilter = (emailContains == null || emailContains.isBlank()) ? null : emailContains.trim();
+        String statusValue = status == null ? "" : status.toDbValue();
+        String emailFilter = (emailContains == null || emailContains.isBlank()) ? "" : emailContains.trim();
         return jpaRepository.search(statusValue, emailFilter, PageRequest.of(0, 1)).getTotalElements();
     }
 }

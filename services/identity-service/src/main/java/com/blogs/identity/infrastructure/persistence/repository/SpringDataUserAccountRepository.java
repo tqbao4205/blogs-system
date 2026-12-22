@@ -17,8 +17,8 @@ public interface SpringDataUserAccountRepository extends JpaRepository<UserAccou
 
     @Query("""
             SELECT u FROM UserAccountJpaEntity u
-            WHERE (:status IS NULL OR u.status = :status)
-              AND (:emailContains IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT('%', :emailContains, '%')))
+            WHERE (:status = '' OR u.status = :status)
+              AND (:emailContains = '' OR LOWER(u.email) LIKE LOWER(CONCAT('%', :emailContains, '%')))
             ORDER BY u.createdAt DESC
             """)
     Page<UserAccountJpaEntity> search(
