@@ -85,3 +85,14 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 | `from` | `"noreply@blogs.local"` | Địa chỉ người gửi cho email xác thực & quên mật khẩu (`UC-08`, `UC-09`, `UC-14`). |
 | `fromDisplayName` | `"Blogs System"` | Tên hiển thị người gửi. |
 | `ssl`, `starttls`, `auth` | `"false"` | Tắt TLS/auth ở môi trường local dev. |
+
+---
+
+## Bước 7: Identity Providers (OAuth2 — Google & GitHub)
+
+| Alias | `providerId` | `enabled` | `defaultScope` | Công dụng |
+|---|---|---|---|---|
+| `google` | `google` | `false` | `openid email profile` | Placeholder cho đăng nhập Google (`UC-12`). |
+| `github` | `github` | `false` | `read:user user:email` | Placeholder cho đăng nhập GitHub (`UC-12`). |
+
+Khi có Client ID & Secret thật, cập nhật trong Keycloak Admin Console (**Identity providers**) hoặc thay giá trị placeholder rồi bật `enabled: true`.
