@@ -22,6 +22,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.Map;
@@ -97,7 +98,17 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
 
     @Override
     public String buildOAuthAuthorizeUrl(String provider, String redirectUri) {
-        throw new UnsupportedOperationException("Implemented in 2.1.3c");
+        String authEndpoint = properties.getServerUrl() + "/realms/" + properties.getRealm()
+                + "/protocol/openid-connect/auth";
+        return UriComponentsBuilder.fromUriString(authEndpoint)
+                .queryParam("client_id", "blogs-web")
+                .queryParam("response_type", "code")
+                .queryParam("scope", "openid email profile")
+                .queryParam("redirect_uri", redirectUri)
+                .queryParam("kc_idp_hint", provider)
+                .build()
+                .encode()
+                .toUriString();
     }
 
     @SuppressWarnings("unchecked")
