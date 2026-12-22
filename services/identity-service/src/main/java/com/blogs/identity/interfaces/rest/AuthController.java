@@ -11,12 +11,15 @@ import com.blogs.identity.application.usecase.AuthFacadeUseCase;
 import com.blogs.identity.application.usecase.ChangePasswordUseCase;
 import com.blogs.identity.application.usecase.EmailVerificationUseCase;
 import com.blogs.identity.application.usecase.LogoutUseCase;
+import com.blogs.identity.application.usecase.PasswordResetUseCase;
 import com.blogs.identity.application.usecase.RegisterMemberUseCase;
 import com.blogs.identity.interfaces.rest.dto.ChangePasswordRequest;
+import com.blogs.identity.interfaces.rest.dto.ForgotPasswordRequest;
 import com.blogs.identity.interfaces.rest.dto.LoginRequest;
 import com.blogs.identity.interfaces.rest.dto.LogoutRequest;
 import com.blogs.identity.interfaces.rest.dto.RefreshTokenRequest;
 import com.blogs.identity.interfaces.rest.dto.RegisterRequest;
+import com.blogs.identity.interfaces.rest.dto.ResetPasswordRequest;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -46,8 +49,34 @@ public class AuthController {
     private final RegisterMemberUseCase registerMemberUseCase;
     private final AuthFacadeUseCase authFacadeUseCase;
     private final EmailVerificationUseCase emailVerificationUseCase;
+    private final PasswordResetUseCase passwordResetUseCase;
     private final LogoutUseCase logoutUseCase;
     private final ChangePasswordUseCase changePasswordUseCase;
+
+    @PostMapping("/forgot-password")
+    @RateLimiter(name = "auth-forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        passwordResetUseCase.requestPasswordReset(
+                request.email(), httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
+        );
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(ApiResponse.okMessage("If the email exists, a password reset link has been sent"));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        passwordResetUseCase.resetPassword(
+                request.token(), request.newPassword(),
+                httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
+        );
+        return ResponseEntity.ok(ApiResponse.okMessage("Password reset successfully"));
+    }
 
     @PostMapping("/resend-verification")
     @RateLimiter(name = "auth-resend-verify")
