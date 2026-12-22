@@ -31,7 +31,10 @@ export function RegisterPage() {
 
         {success ? (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-emerald-700">Account created! Please check your email and sign in.</p>
+            <p className="text-sm font-medium text-emerald-700">Account created!</p>
+            <p className="text-sm text-ghost-muted">
+              We sent a verification link to <strong>{email}</strong>. Please open your email and verify your account before signing in.
+            </p>
             <Link to="/auth/login"><Button className="w-full">Go to Sign in</Button></Link>
           </div>
         ) : (

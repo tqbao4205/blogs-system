@@ -44,10 +44,7 @@ public class IdentityEventConsumer {
             }
 
             switch (eventType) {
-                case "USER_REGISTERED" -> emailService.sendWelcomeEmail(
-                        node.path("email").asText(),
-                        node.path("displayName").asText()
-                );
+                case "USER_REGISTERED" -> log.info("Skipping welcome email for eventId={}", eventId);
                 case "VERIFICATION_EMAIL_REQUESTED" -> emailService.sendVerificationEmail(
                         node.path("email").asText(),
                         node.path("displayName").asText(),

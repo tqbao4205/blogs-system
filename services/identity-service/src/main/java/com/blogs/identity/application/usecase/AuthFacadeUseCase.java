@@ -33,6 +33,11 @@ public class AuthFacadeUseCase {
 
     public TokenResponse loginMember(LoginCommand command) {
         Email email = new Email(command.email());
+        UserAccount user = userAccountRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+        if (!user.isEmailVerified()) {
+            throw new IllegalStateException("Please verify your email address before signing in");
+        }
         return identityProviderPort.login(email, command.password());
     }
 
