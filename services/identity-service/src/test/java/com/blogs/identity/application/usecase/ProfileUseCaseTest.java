@@ -76,4 +76,41 @@ class ProfileUseCaseTest {
                 "image/png", 3L * 1024 * 1024, "png"
         ))).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void provisionsNewProfileFromJwtWhenMissing() {
+        UUID id = UUID.randomUUID();
+        when(userAccountRepository.findById(id)).thenReturn(Optional.empty());
+        when(safeCacheService.getOrLoad(anyString(), eq(ProfileResult.class), any(), any()))
+                .thenAnswer(inv -> {
+                    java.util.function.Supplier<ProfileResult> loader = inv.getArgument(3);
+                    return Optional.ofNullable(loader.get());
+                });
+
+        ProfileResult result = useCase.getOrProvisionProfile(id, "x@example.com", "A", true);
+
+        assertThat(result.email()).isEqualTo("x@example.com");
+        assertThat(result.displayName()).isEqualTo("A User");
+        assertThat(result.emailVerified()).isTrue();
+        verify(userAccountRepository).save(any());
+        verify(eventPublisherPort).publish(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void provisionsProfileWithEmailPrefixWhenDisplayNameBlank() {
+        UUID id = UUID.randomUUID();
+        when(userAccountRepository.findById(id)).thenReturn(Optional.empty());
+        when(safeCacheService.getOrLoad(anyString(), eq(ProfileResult.class), any(), any()))
+                .thenAnswer(inv -> {
+                    java.util.function.Supplier<ProfileResult> loader = inv.getArgument(3);
+                    return Optional.ofNullable(loader.get());
+                });
+
+        ProfileResult result = useCase.getOrProvisionProfile(id, "bob@example.com", "  ", false);
+
+        assertThat(result.displayName()).isEqualTo("bob");
+        assertThat(result.emailVerified()).isFalse();
+    }
 }

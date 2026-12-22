@@ -48,14 +48,28 @@ class KeycloakAdminAdapterTest {
     @BeforeEach
     void setUp() {
         KeycloakAdminProperties props = new KeycloakAdminProperties();
+        props.setServerUrl("http://localhost:8080");
         props.setRealm("blogs-system");
         adapter = new KeycloakAdminAdapter(keycloak, props);
+    }
+
+    @Test
+    void buildsOAuthAuthorizeUrl() {
+        String url = adapter.buildOAuthAuthorizeUrl("google", "http://localhost:3000/cb");
+        assertThat(url)
+                .startsWith("http://localhost:8080/realms/blogs-system/protocol/openid-connect/auth")
+                .contains("client_id=blogs-web")
+                .contains("kc_idp_hint=google");
+    }
+
+    private void stubRealm() {
         when(keycloak.realm("blogs-system")).thenReturn(realmResource);
         when(realmResource.users()).thenReturn(usersResource);
     }
 
     @Test
     void createsUserAndAssignsRole() {
+        stubRealm();
         UUID expectedId = UUID.randomUUID();
         RoleRepresentation roleRep = new RoleRepresentation("member", "desc", false);
 
@@ -78,6 +92,7 @@ class KeycloakAdminAdapterTest {
 
     @Test
     void throwsOnConflict() {
+        stubRealm();
         when(usersResource.create(any())).thenReturn(response);
         when(response.getStatus()).thenReturn(409);
 
@@ -87,6 +102,7 @@ class KeycloakAdminAdapterTest {
 
     @Test
     void handlesExistsVerifyLogoutAndChangePassword() {
+        stubRealm();
         UUID id = UUID.randomUUID();
         when(usersResource.searchByEmail("a@b.com", true)).thenReturn(List.of(new UserRepresentation()));
         when(usersResource.get(id.toString())).thenReturn(userResource);
