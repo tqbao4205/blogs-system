@@ -73,7 +73,7 @@ Trong Spring Boot (`identity-service` và các service sau), `JwtAuthenticationC
 |---|---|---|---|
 | `blogs-web` | Public | Authorization Code + **PKCE `S256`**, `directAccessGrantsEnabled: false` | Giao diện Reader (`http://localhost:3000/*`, `http://localhost:5173/*`). |
 | `blogs-admin` | Public | Authorization Code + **PKCE `S256`**, `client.session.max.lifespan: 604800` (7 ngày) | Giao diện Admin (`UC-11`), tách riêng policy/TTL tối đa 7 ngày. |
-| `identity-service` | Confidential | `serviceAccountsEnabled: true`, secret dev: `identity-service-dev-secret` | Backend gọi Keycloak Admin API (tạo user, đổi mật khẩu, gửi mail verify, thu hồi session). |
+| `identity-service` | Confidential | `serviceAccountsEnabled: true`, `directAccessGrantsEnabled: true`, secret dev: `identity-service-dev-secret` | Backend gọi Keycloak Admin API và proxy đăng nhập BFF (`UC-10`, `UC-11`, `UC-13`, `UC-17`). |
 
 **Quyền Service Account (`service-account-identity-service` → `realm-management`):**
 - `manage-users` — tạo/cập nhật/khóa user, đổi mật khẩu, gửi email xác thực, thu hồi session (`UC-07`, `UC-13`, `UC-17`).

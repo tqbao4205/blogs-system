@@ -169,7 +169,7 @@
       "secret": "identity-service-dev-secret",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": true
     }
   ],
   "users": [
