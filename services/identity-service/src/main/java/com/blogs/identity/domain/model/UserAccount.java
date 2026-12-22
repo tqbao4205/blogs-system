@@ -1,11 +1,14 @@
 package com.blogs.identity.domain.model;
 
+import lombok.Getter;
+
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+@Getter
 public class UserAccount {
     private final UUID id;
     private final Email email;
@@ -113,19 +116,4 @@ public class UserAccount {
         }
         return trimmed;
     }
-
-    public UUID getId() { return id; }
-    public Email getEmail() { return email; }
-    public String getDisplayName() { return displayName; }
-    public Role getRole() { return role; }
-    public AccountStatus getStatus() { return status; }
-    public boolean isEmailVerified() { return emailVerified; }
-    public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
-    public String getBio() { return bio; }
-    public String getAvatarUrl() { return avatarUrl; }
-    public String getSlug() { return slug; }
-    public Map<String, String> getSocialLinks() { return socialLinks; }
-    public Instant getLastLoginAt() { return lastLoginAt; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
 }
