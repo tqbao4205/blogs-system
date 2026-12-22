@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Camera } from 'lucide-react';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { Badge, Button, Card, Input, PasswordInput } from '../components/ui';
@@ -21,9 +22,11 @@ export function AccountPage() {
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [avatar, setAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     api.get<ApiResponse<Profile>>('/profile/me')
@@ -35,10 +38,21 @@ export function AccountPage() {
       .catch(() => navigate('/auth/login'));
   }, [navigate]);
 
+  useEffect(() => {
+    if (!avatar) {
+      setAvatarPreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(avatar);
+    setAvatarPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [avatar]);
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setNotice('');
     setError('');
+    setSaving(true);
     try {
       const form = new FormData();
       form.append('displayName', displayName);
@@ -52,6 +66,8 @@ export function AccountPage() {
       setNotice('Profile updated successfully.');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -86,11 +102,16 @@ export function AccountPage() {
 
   if (!profile) return null;
 
+  const shownAvatar =
+    avatarPreview ||
+    profile.avatarUrl ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=15171a&color=fff&size=160`;
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-12">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Account</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Account settings</h1>
           <p className="text-sm text-ghost-muted">{profile.email}</p>
         </div>
         <Badge tone={profile.emailVerified ? 'success' : 'danger'}>
@@ -105,31 +126,59 @@ export function AccountPage() {
         </Card>
       )}
 
-      {notice && <p className="text-sm text-emerald-700">{notice}</p>}
-      {error && <p className="text-sm text-ghost-danger">{error}</p>}
+      {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+      {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-ghost-danger">{error}</p>}
 
-      <Card>
-        <form onSubmit={handleSaveProfile} className="space-y-4">
-          <div className="flex items-center gap-4">
-            <img
-              src={profile.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}`}
-              alt="Avatar"
-              className="h-16 w-16 rounded-full border border-ghost-border object-cover"
-            />
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => setAvatar(e.target.files?.[0] || null)} className="text-xs text-ghost-muted" />
+      <Card className="space-y-6">
+        <form onSubmit={handleSaveProfile} className="space-y-5">
+          <div className="flex items-center gap-5">
+            <div className="relative">
+              <img
+                src={shownAvatar}
+                alt="Avatar preview"
+                className="h-20 w-20 rounded-full border border-ghost-border object-cover shadow-sm"
+              />
+              {avatarPreview && (
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-ghost-ink px-2 py-0.5 text-[10px] font-medium text-white">
+                  Preview
+                </span>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-ghost-border bg-white px-3 py-1.5 text-sm font-medium text-ghost-ink transition hover:bg-ghost-surface">
+                <Camera className="h-4 w-4" />
+                Change photo
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={(e) => setAvatar(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+              <p className="text-xs text-ghost-muted">JPEG, PNG, WebP or AVIF. Max 2MB.</p>
+            </div>
           </div>
+
           <Input label="Display name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} minLength={2} maxLength={60} required />
+
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-ghost-ink">Bio</span>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-ghost-ink">Bio</span>
+              <span className="text-xs text-ghost-muted">{bio.length}/300</span>
+            </div>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={300}
               rows={3}
-              className="w-full rounded-md border border-ghost-border bg-white px-3 py-2 text-sm focus:border-ghost-ink focus:outline-none"
+              placeholder="Write a short bio about yourself..."
+              className="w-full rounded-md border border-ghost-border bg-white px-3 py-2 text-sm text-ghost-ink placeholder-ghost-muted focus:border-ghost-ink focus:outline-none"
             />
           </label>
-          <Button type="submit">Save profile</Button>
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save profile'}</Button>
+          </div>
         </form>
       </Card>
 
@@ -137,7 +186,9 @@ export function AccountPage() {
         <form onSubmit={handleChangePassword} className="space-y-4">
           <h2 className="text-base font-semibold">Change password</h2>
           <PasswordInput label="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
-          <Button type="submit" variant="secondary">Update password</Button>
+          <div className="flex justify-end">
+            <Button type="submit" variant="secondary">Update password</Button>
+          </div>
         </form>
       </Card>
 
