@@ -24,6 +24,15 @@
   "refreshTokenMaxReuse": 0,
   "actionTokenGeneratedByAdminLifespan": 86400,
   "actionTokenGeneratedByUserLifespan": 1800,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@blogs.local",
+    "fromDisplayName": "Blogs System",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
   "roles": {
     "realm": [
       {

@@ -73,3 +73,15 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 - `manage-users` — tạo/cập nhật/khóa user, đổi mật khẩu, gửi email xác thực, thu hồi session (`UC-07`, `UC-13`, `UC-17`).
 - `view-users`, `query-users` — tra cứu thông tin user.
 - `view-realm` — đọc metadata của realm.
+
+---
+
+## Bước 6: SMTP Server (Mailpit)
+
+| Key | Giá trị | Công dụng |
+|---|---|---|
+| `host` | `"mailpit"` | Tên container SMTP trong Docker network `blogs-network`. |
+| `port` | `"1025"` | Cổng SMTP của Mailpit (xem email tại `http://localhost:8025`). |
+| `from` | `"noreply@blogs.local"` | Địa chỉ người gửi cho email xác thực & quên mật khẩu (`UC-08`, `UC-09`, `UC-14`). |
+| `fromDisplayName` | `"Blogs System"` | Tên hiển thị người gửi. |
+| `ssl`, `starttls`, `auth` | `"false"` | Tắt TLS/auth ở môi trường local dev. |
