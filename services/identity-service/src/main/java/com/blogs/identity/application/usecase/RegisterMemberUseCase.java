@@ -1,0 +1,64 @@
+package com.blogs.identity.application.usecase;
+
+import com.blogs.identity.application.command.RegisterMemberCommand;
+import com.blogs.identity.application.command.RegisterMemberResult;
+import com.blogs.identity.application.port.DomainEventPublisherPort;
+import com.blogs.identity.application.port.IdentityProviderPort;
+import com.blogs.identity.domain.event.UserRegisteredEvent;
+import com.blogs.identity.domain.exception.UserAlreadyExistsException;
+import com.blogs.identity.domain.model.Email;
+import com.blogs.identity.domain.model.Role;
+import com.blogs.identity.domain.model.UserAccount;
+import com.blogs.identity.domain.repository.UserAccountRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class RegisterMemberUseCase {
+
+    private final UserAccountRepository userAccountRepository;
+    private final IdentityProviderPort identityProviderPort;
+    private final DomainEventPublisherPort eventPublisherPort;
+
+    @Transactional
+    public RegisterMemberResult execute(RegisterMemberCommand command) {
+        Email email = new Email(command.email());
+
+        if (userAccountRepository.existsByEmail(email) || identityProviderPort.existsByEmail(email)) {
+            throw new UserAlreadyExistsException(email.value());
+        }
+
+        UUID keycloakUserId = identityProviderPort.createUser(
+                email,
+                command.displayName(),
+                command.password(),
+                Role.MEMBER
+        );
+
+        Instant now = Instant.now();
+        UserAccount user = UserAccount.registerMember(keycloakUserId, email, command.displayName(), now);
+        userAccountRepository.save(user);
+
+        eventPublisherPort.publish(new UserRegisteredEvent(
+                UUID.randomUUID(),
+                user.getId(),
+                user.getEmail().value(),
+                user.getDisplayName(),
+                user.getRole().toKeycloakRole(),
+                now
+        ));
+
+        return new RegisterMemberResult(
+                user.getId(),
+                user.getEmail().value(),
+                user.getDisplayName(),
+                user.getRole().toKeycloakRole(),
+                user.isEmailVerified()
+        );
+    }
+}
