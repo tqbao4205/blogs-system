@@ -14,4 +14,14 @@ public record ProfileUpdatedEvent(
     public String eventType() {
         return "PROFILE_UPDATED";
     }
+
+    @Override
+    public String aggregateType() {
+        return "USER";
+    }
+
+    @Override
+    public UUID aggregateId() {
+        return userId;
+    }
 }

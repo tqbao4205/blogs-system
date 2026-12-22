@@ -13,4 +13,14 @@ public record AdminActionAuditedEvent(
     public String eventType() {
         return "ADMIN_ACTION_AUDITED";
     }
+
+    @Override
+    public String aggregateType() {
+        return "USER";
+    }
+
+    @Override
+    public UUID aggregateId() {
+        return actorId;
+    }
 }

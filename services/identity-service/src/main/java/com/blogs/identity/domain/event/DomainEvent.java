@@ -6,5 +6,7 @@ import java.util.UUID;
 public interface DomainEvent {
     UUID eventId();
     String eventType();
+    String aggregateType();
+    UUID aggregateId();
     Instant occurredAt();
 }
