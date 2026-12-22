@@ -23,5 +23,17 @@
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "actionTokenGeneratedByAdminLifespan": 86400,
-  "actionTokenGeneratedByUserLifespan": 1800
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "member",
+        "description": "Registered reader account"
+      },
+      {
+        "name": "admin",
+        "description": "Blog owner with full administrative access"
+      }
+    ]
+  }
 }

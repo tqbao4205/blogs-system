@@ -49,3 +49,12 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 | `refreshTokenMaxReuse` | `0` | Không cho phép dùng lại Refresh Token cũ (chống replay attack). |
 | `actionTokenGeneratedByAdminLifespan` | `86400` (24 giờ) | Thời hạn link xác thực email (`UC-08`, `UC-09`). |
 | `actionTokenGeneratedByUserLifespan` | `1800` (30 phút) | Thời hạn link đặt lại mật khẩu (`UC-14`, `UC-15`). |
+
+---
+
+## Bước 4: Realm Roles (RBAC)
+
+| Role | Mô tả | Công dụng |
+|---|---|---|
+| `member` | `Registered reader account` | Độc giả đã có tài khoản, mặc định gán khi đăng ký (`UC-07`) hoặc đăng nhập OAuth (`UC-12`). |
+| `admin` | `Blog owner with full administrative access` | Chủ blog, có toàn quyền quản trị (`UC-11`, nhóm Admin). |
