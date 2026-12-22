@@ -70,6 +70,10 @@
             <groupId>com.blogs</groupId>
             <artifactId>common-redis</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.blogs</groupId>
+            <artifactId>common-storage</artifactId>
+        </dependency>
 
         <!-- Apache Kafka -->
         <dependency>
