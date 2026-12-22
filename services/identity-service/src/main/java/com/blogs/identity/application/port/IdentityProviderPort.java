@@ -11,6 +11,10 @@ public interface IdentityProviderPort {
 
     TokenResponse login(Email email, String password);
 
+    TokenResponse refreshToken(String refreshToken);
+
+    String buildOAuthAuthorizeUrl(String provider, String redirectUri);
+
     boolean existsByEmail(Email email);
 
     void sendVerifyEmail(UUID userId);

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -24,6 +25,7 @@ public class AuthFacadeUseCase {
 
     private static final String ADMIN_LOGIN_SUCCESS = "admin_login_success";
     private static final String ADMIN_LOGIN_FAILED = "admin_login_failed";
+    private static final Set<String> ALLOWED_OAUTH_PROVIDERS = Set.of("google", "github");
 
     private final IdentityProviderPort identityProviderPort;
     private final UserAccountRepository userAccountRepository;
@@ -52,6 +54,21 @@ public class AuthFacadeUseCase {
             recordAudit(admin.getId(), ADMIN_LOGIN_FAILED, email.value(), command);
             throw ex;
         }
+    }
+
+    public TokenResponse refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new InvalidCredentialsException();
+        }
+        return identityProviderPort.refreshToken(refreshToken);
+    }
+
+    public String getOAuthUrl(String provider, String redirectUri) {
+        String normalized = provider == null ? "" : provider.trim().toLowerCase();
+        if (!ALLOWED_OAUTH_PROVIDERS.contains(normalized)) {
+            throw new IllegalArgumentException("Unsupported OAuth provider: " + provider);
+        }
+        return identityProviderPort.buildOAuthAuthorizeUrl(normalized, redirectUri);
     }
 
     private void recordAudit(UUID actorId, String action, String email, LoginCommand command) {
