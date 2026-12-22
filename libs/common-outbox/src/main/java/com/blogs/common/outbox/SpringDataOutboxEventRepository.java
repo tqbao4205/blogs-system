@@ -1,6 +1,5 @@
-package com.blogs.identity.infrastructure.messaging.repository;
+package com.blogs.common.outbox;
 
-import com.blogs.identity.infrastructure.messaging.entity.OutboxEventJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

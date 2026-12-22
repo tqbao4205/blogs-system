@@ -1,4 +1,4 @@
-package com.blogs.identity.infrastructure.messaging.entity;
+package com.blogs.common.outbox;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

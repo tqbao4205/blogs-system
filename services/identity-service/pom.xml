@@ -74,6 +74,10 @@
             <groupId>com.blogs</groupId>
             <artifactId>common-storage</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.blogs</groupId>
+            <artifactId>common-outbox</artifactId>
+        </dependency>
 
         <!-- Apache Kafka -->
         <dependency>

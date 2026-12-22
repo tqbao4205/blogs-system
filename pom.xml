@@ -21,6 +21,7 @@
     <modules>
         <module>libs/common-redis</module>
         <module>libs/common-storage</module>
+        <module>libs/common-outbox</module>
         <module>services/identity-service</module>
     </modules>
 
@@ -45,6 +46,11 @@
             <dependency>
                 <groupId>com.blogs</groupId>
                 <artifactId>common-storage</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.blogs</groupId>
+                <artifactId>common-outbox</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
