@@ -96,3 +96,14 @@ Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-expor
 | `github` | `github` | `false` | `read:user user:email` | Placeholder cho đăng nhập GitHub (`UC-12`). |
 
 Khi có Client ID & Secret thật, cập nhật trong Keycloak Admin Console (**Identity providers**) hoặc thay giá trị placeholder rồi bật `enabled: true`.
+
+---
+
+## Tự động đồng bộ cấu hình (`keycloak-config-cli`)
+
+Service `keycloak-config-cli` trong `infra/docker-compose.yml` tự động đọc [realm-export.json](./realm-export.json) và cập nhật/merge thay đổi vào Keycloak **mà không xóa user hay dữ liệu hiện có** (`no-delete`).
+
+Mỗi khi bạn sửa `realm-export.json`, chỉ cần chạy:
+```bash
+docker compose -f infra/docker-compose.yml up keycloak-config-cli
+```
