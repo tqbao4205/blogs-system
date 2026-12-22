@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Input, PasswordInput } from '../components/ui';
+import { Button, Card, Input, PasswordInput, Toast } from '../components/ui';
 
 export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const notice = (location.state as { notice?: string } | null)?.notice;
+  const [notice, setNotice] = useState<string>((location.state as { notice?: string } | null)?.notice || '');
   const { setTokens } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,12 +44,12 @@ export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
           <p className="text-sm text-ghost-muted">{isAdmin ? 'Access Blogs System administration' : 'Welcome back to Blogs System'}</p>
         </div>
 
-        {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-700">{notice}</p>}
+        {notice && <Toast message={notice} tone="success" onClose={() => setNotice('')} />}
+        {error && <Toast message={error} tone="danger" onClose={() => setError('')} />}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
           <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
-          {error && <p className="text-sm text-ghost-danger">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>
