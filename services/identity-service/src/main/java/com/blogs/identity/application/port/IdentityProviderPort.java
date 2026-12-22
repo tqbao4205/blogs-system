@@ -1,5 +1,6 @@
 package com.blogs.identity.application.port;
 
+import com.blogs.identity.application.command.TokenResponse;
 import com.blogs.identity.domain.model.Email;
 import com.blogs.identity.domain.model.Role;
 
@@ -7,6 +8,8 @@ import java.util.UUID;
 
 public interface IdentityProviderPort {
     UUID createUser(Email email, String displayName, String rawPassword, Role role);
+
+    TokenResponse login(Email email, String password);
 
     boolean existsByEmail(Email email);
 
