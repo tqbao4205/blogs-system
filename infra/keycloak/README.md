@@ -1,0 +1,51 @@
+# Keycloak IAM Configuration (`blogs-system`)
+
+Tài liệu giải thích chi tiết từng dòng cấu hình trong [realm-export.json](./realm-export.json), tương ứng với các Use Cases `UC-07` → `UC-17` trong [use-case.md](../../docs/use-case.md).
+
+> **Lưu ý:** File JSON không hỗ trợ comment (`//`) và Keycloak từ chối các field không hợp lệ khi chạy `--import-realm`. Vì vậy mọi giải thích được ghi tập trung tại đây.
+
+---
+
+## Bước 1: Realm & Login Settings
+
+| Key | Giá trị | Công dụng |
+|---|---|---|
+| `realm` | `"blogs-system"` | Tên định danh của Realm (dùng trong URL `/realms/blogs-system`), tách biệt với realm `master`. |
+| `enabled` | `true` | Kích hoạt realm ngay sau khi import để có thể đăng nhập và cấp token. |
+| `displayName` | `"Blogs System"` | Tên hiển thị trên giao diện đăng nhập Keycloak. |
+| `registrationAllowed` | `false` | Tắt form tự đăng ký trực tiếp của Keycloak — `UC-07` đi qua `identity-service` để validate, rate limit (Resilience4j) và đồng bộ sang `identity_db`. |
+| `loginWithEmailAllowed` | `true` | Cho phép người dùng đăng nhập bằng email (`UC-10`, `UC-11`). |
+| `registrationEmailAsUsername` | `true` | Dùng email làm `username` duy nhất của tài khoản. |
+| `duplicateEmailsAllowed` | `false` | Không cho phép 2 tài khoản dùng chung 1 email (`UC-07`). |
+| `verifyEmail` | `true` | Yêu cầu xác thực email (`UC-08`, `UC-09`). |
+| `resetPasswordAllowed` | `true` | Bật tính năng quên mật khẩu qua email (`UC-14`, `UC-15`). |
+| `rememberMe` | `true` | Hiển thị tùy chọn Remember Me trên trang đăng nhập (`UC-10`). |
+
+---
+
+## Bước 2: Password Policy & Brute-Force Protection
+
+| Key | Giá trị | Công dụng |
+|---|---|---|
+| `passwordPolicy` | `"length(8) and digits(1) and lowerCase(1) and notEmail(undefined) and passwordHistory(3)"` | Mật khẩu ≥ 8 ký tự, có ít nhất 1 chữ số, 1 chữ cái, không trùng email, không lặp 3 mật khẩu gần nhất (`UC-07`, `UC-15`, `UC-17`). |
+| `bruteForceProtected` | `true` | Bật khóa tạm tài khoản khi đăng nhập sai liên tiếp (`UC-10`, `UC-11`). |
+| `failureFactor` | `5` | Tối đa 5 lần đăng nhập sai trước khi khóa. |
+| `waitIncrementSeconds` | `900` | Khóa tạm 15 phút (900 giây). |
+| `maxFailureWaitSeconds` | `900` | Thời gian khóa tối đa 15 phút. |
+| `quickLoginCheckMilliSeconds` | `1000` | Ngưỡng phát hiện gửi request đăng nhập liên tiếp quá nhanh (1 giây). |
+
+---
+
+## Bước 3: Session & Token Lifespans
+
+| Key | Giá trị | Công dụng |
+|---|---|---|
+| `accessTokenLifespan` | `900` (15 phút) | Access Token ngắn hạn, giảm rủi ro lộ token. |
+| `ssoSessionIdleTimeout` | `86400` (24 giờ) | Timeout khi không hoạt động (`remember_me = false`, `UC-10`). |
+| `ssoSessionMaxLifespan` | `86400` (24 giờ) | Thời hạn tối đa của phiên thường. |
+| `ssoSessionIdleTimeoutRememberMe` | `2592000` (30 ngày) | Timeout khi chọn Remember Me (`UC-10`). |
+| `ssoSessionMaxLifespanRememberMe` | `2592000` (30 ngày) | Thời hạn tối đa của phiên Remember Me. |
+| `revokeRefreshToken` | `true` | Bật Refresh Token Rotation (`UC-10`, `UC-13`). |
+| `refreshTokenMaxReuse` | `0` | Không cho phép dùng lại Refresh Token cũ (chống replay attack). |
+| `actionTokenGeneratedByAdminLifespan` | `86400` (24 giờ) | Thời hạn link xác thực email (`UC-08`, `UC-09`). |
+| `actionTokenGeneratedByUserLifespan` | `1800` (30 phút) | Thời hạn link đặt lại mật khẩu (`UC-14`, `UC-15`). |
