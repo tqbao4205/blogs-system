@@ -63,3 +63,21 @@ export function Badge({ children, tone = 'neutral' }: { children: React.ReactNod
   };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[tone]}`}>{children}</span>;
 }
+
+export function Toast({ message, tone = 'success', onClose }: { message: string; tone?: 'success' | 'danger'; onClose: () => void }) {
+  React.useEffect(() => {
+    const timer = setTimeout(onClose, 3500);
+    return () => clearTimeout(timer);
+  }, [message, onClose]);
+
+  const styles = tone === 'success'
+    ? 'border-emerald-200 bg-white text-emerald-800'
+    : 'border-red-200 bg-white text-red-700';
+
+  return (
+    <div className={`fixed right-5 top-5 z-50 flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${styles}`}>
+      <span>{message}</span>
+      <button type="button" onClick={onClose} className="text-xs opacity-60 hover:opacity-100">✕</button>
+    </div>
+  );
+}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { Badge, Button, Card, Input, PasswordInput } from '../components/ui';
+import { Badge, Button, Card, Input, PasswordInput, Toast } from '../components/ui';
 
 interface Profile {
   userId: string;
@@ -126,8 +126,8 @@ export function AccountPage() {
         </Card>
       )}
 
-      {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
-      {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-ghost-danger">{error}</p>}
+      {notice && <Toast message={notice} tone="success" onClose={() => setNotice('')} />}
+      {error && <Toast message={error} tone="danger" onClose={() => setError('')} />}
 
       <Card className="space-y-6">
         <form onSubmit={handleSaveProfile} className="space-y-5">
