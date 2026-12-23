@@ -14,6 +14,7 @@ import { AdminPostsPage } from './pages/AdminPostsPage';
 import { AdminPostEditorPage } from './pages/AdminPostEditorPage';
 import { HomePage } from './pages/HomePage';
 import { PostDetailPage } from './pages/PostDetailPage';
+import { StaticPageView } from './pages/StaticPageView';
 import { AdminPagesPage } from './pages/AdminPagesPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
 
@@ -24,6 +25,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/posts/:slug" element={<PostDetailPage />} />
+          <Route path="/pages/:slug" element={<StaticPageView />} />
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage isAdmin />} />
           <Route path="/auth/register" element={<RegisterPage />} />

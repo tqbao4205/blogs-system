@@ -53,6 +53,12 @@ export function HomePage() {
                 className="h-9 w-56 rounded-full border border-[#E5EFF5] bg-[#F9FAFB] pl-8 pr-3 text-sm outline-none transition focus:border-[#15171A] focus:bg-white"
               />
             </div>
+            <Link to="/pages/about" className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline">
+              About
+            </Link>
+            <Link to="/pages/contact" className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline">
+              Contact
+            </Link>
             <Link to="/auth/login" className="text-sm font-medium text-[#626D79] hover:text-[#15171A]">
               Sign in
             </Link>
@@ -144,6 +150,17 @@ export function HomePage() {
           </>
         )}
       </main>
+
+      <footer className="mt-16 border-t border-[#E5EFF5] py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#7C8B9A]">
+          <span>© {new Date().getFullYear()} Blogs System</span>
+          <div className="flex items-center gap-4">
+            <Link to="/pages/about" className="hover:text-[#15171A]">About</Link>
+            <Link to="/pages/contact" className="hover:text-[#15171A]">Contact</Link>
+            <Link to="/pages/privacy" className="hover:text-[#15171A]">Privacy Policy</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
