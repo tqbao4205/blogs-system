@@ -92,6 +92,7 @@ export function AdminPostEditorPage() {
   const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [confirmHardDeleteOpen, setConfirmHardDeleteOpen] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
 
@@ -305,6 +306,32 @@ export function AdminPostEditorPage() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, slug, excerpt, contentHtml, markdown, coverImageUrl, featured, metaTitle, metaDescription, selectedTagIds]);
+
+  // Cmd/Ctrl + S shortcut to save immediately
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (status !== 'TRASHED') {
+          void handleSave();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  // Warn before closing/reloading tab if there are unsaved changes
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!postId || status === 'TRASHED' || loading) return;
+      if (JSON.stringify(buildPayload()) !== lastSavedSnapshotRef.current) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  });
 
   const toggleTag = (tagId: string) => {
     setSelectedTagIds((prev) =>
@@ -655,7 +682,7 @@ export function AdminPostEditorPage() {
                   {status === 'TRASHED' ? (
                     <button
                       type="button"
-                      onClick={handleHardDelete}
+                      onClick={() => setConfirmHardDeleteOpen(true)}
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#E53935] py-2 text-xs font-semibold text-white hover:bg-[#C62828]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -741,6 +768,37 @@ export function AdminPostEditorPage() {
                 dangerouslySetInnerHTML={{ __html: contentHtml }}
               />
             </article>
+          </div>
+        </div>
+      )}
+
+      {/* Ghost-style confirm permanent delete modal */}
+      {confirmHardDeleteOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h3 className="text-[17px] font-bold text-[#15171A]">Delete this post permanently?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#626D79]">
+              You’re about to permanently delete <strong className="font-semibold text-[#15171A]">{title || 'this post'}</strong> and its uploaded images from MinIO. This action cannot be undone.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmHardDeleteOpen(false)}
+                className="h-9 rounded-md border border-[#DDE1E5] bg-white px-4 text-sm font-medium text-[#15171A] hover:bg-[#F2F4F7]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmHardDeleteOpen(false);
+                  void handleHardDelete();
+                }}
+                className="h-9 rounded-md bg-[#E53935] px-4 text-sm font-semibold text-white hover:bg-[#C62828]"
+              >
+                Delete permanently
+              </button>
+            </div>
           </div>
         </div>
       )}
