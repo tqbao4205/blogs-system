@@ -19,4 +19,6 @@ public interface SpringDataMediaAssetRepository extends JpaRepository<MediaAsset
     List<MediaAssetJpaEntity> findAllFiltered(@Param("q") String query, Pageable pageable);
 
     List<MediaAssetJpaEntity> findByPostId(UUID postId);
+
+    java.util.Optional<MediaAssetJpaEntity> findByUrl(String url);
 }
