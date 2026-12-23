@@ -56,6 +56,7 @@ export function GhostRichEditor({
   const [showPlus, setShowPlus] = useState(true);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const [linkPos, setLinkPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
   const uploadAndInsertImage = async (file: File) => {
@@ -156,10 +157,20 @@ export function GhostRichEditor({
     }`;
 
   const handleSetLink = () => {
-    savedSelectionRef.current = {
+    const sel = {
       from: editor.state.selection.from,
       to: editor.state.selection.to,
     };
+    savedSelectionRef.current = sel;
+    try {
+      const coords = editor.view.coordsAtPos(sel.from);
+      setLinkPos({
+        top: Math.min(window.innerHeight - 60, coords.bottom + 8),
+        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
+      });
+    } catch {
+      // keep default position
+    }
     const prev = (editor.getAttributes('link').href as string | undefined) ?? '';
     setLinkUrl(prev);
     setLinkBarOpen((v) => !v);
@@ -285,9 +296,13 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
       </div>
 
-      {/* Inline link bar (replaces browser prompt popup) */}
+      {/* Floating link popover positioned right under the cursor */}
       {linkBarOpen && (
-        <form onSubmit={applyLink} className="mb-4 flex items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2">
+        <form
+          onSubmit={applyLink}
+          style={{ top: linkPos.top, left: linkPos.left }}
+          className="fixed z-40 flex w-80 items-center gap-1.5 rounded-lg border border-[#E5EFF5] bg-white p-2 shadow-xl"
+        >
           <input
             type="text"
             value={linkUrl}
@@ -298,7 +313,7 @@ export function GhostRichEditor({
           />
           <button
             type="submit"
-            className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+            className="h-8 rounded-md bg-[#15171A] px-2.5 text-xs font-semibold text-white hover:bg-[#2A2E33]"
           >
             Apply
           </button>
@@ -308,7 +323,7 @@ export function GhostRichEditor({
               editor.chain().focus().extendMarkRange('link').unsetLink().run();
               setLinkBarOpen(false);
             }}
-            className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+            className="h-8 rounded-md px-2 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
           >
             Remove
           </button>
