@@ -16,4 +16,14 @@ public interface SpringDataCommentRepository extends JpaRepository<CommentJpaEnt
      * Lấy tất cả bình luận của một bài viết theo trạng thái, sắp xếp từ cũ đến mới.
      */
     List<CommentJpaEntity> findByPostIdAndStatusOrderByCreatedAtAsc(UUID postId, CommentStatus status);
+
+    /**
+     * Admin: lấy toàn bộ bình luận mới nhất lên trước (UC-57).
+     */
+    List<CommentJpaEntity> findAllByOrderByCreatedAtDesc();
+
+    /**
+     * Admin: lọc bình luận theo trạng thái (VISIBLE / HIDDEN / DELETED), mới nhất lên trước (UC-57).
+     */
+    List<CommentJpaEntity> findByStatusOrderByCreatedAtDesc(CommentStatus status);
 }

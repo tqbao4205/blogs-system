@@ -34,6 +34,17 @@ public class CommentRepositoryAdapter implements CommentRepository {
     }
 
     /**
+     * Admin: lấy danh sách bình luận theo trạng thái (hoặc tất cả nếu status == null), mới nhất trước.
+     */
+    @Override
+    public List<Comment> findAllForAdmin(CommentStatus status) {
+        List<CommentJpaEntity> entities = status == null
+                ? springDataRepository.findAllByOrderByCreatedAtDesc()
+                : springDataRepository.findByStatusOrderByCreatedAtDesc(status);
+        return entities.stream().map(this::toDomain).toList();
+    }
+
+    /**
      * Tìm một bình luận theo ID trong database và chuyển sang domain model.
      */
     @Override

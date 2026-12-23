@@ -18,6 +18,7 @@ import { StaticPageView } from './pages/StaticPageView';
 import { AdminPagesPage } from './pages/AdminPagesPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
 import { BookmarksPage } from './pages/BookmarksPage';
+import { AdminCommentsPage } from './pages/AdminCommentsPage';
 
 export default function App() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/admin/pages" element={<AdminPagesPage />} />
           <Route path="/admin/media" element={<AdminMediaPage />} />
           <Route path="/admin/tags" element={<AdminTagsPage />} />
+          <Route path="/admin/comments" element={<AdminCommentsPage />} />
           <Route path="/admin/members" element={<AdminMembersPage />} />
           <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
           <Route path="*" element={<Navigate to="/auth/login" replace />} />
