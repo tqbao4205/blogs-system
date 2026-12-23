@@ -1,16 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { LogOut, Search, User } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { PostSummary } from '../lib/postApi';
 
 export function HomePage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+  const [profile, setProfile] = useState<{ displayName: string; email: string; avatarUrl?: string | null } | null>(null);
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [navPages, setNavPages] = useState<{ slug: string; title: string }[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setProfile(null);
+      return;
+    }
+    api.get<ApiResponse<{ displayName: string; email: string; avatarUrl?: string | null }>>('/profile/me')
+      .then((res) => setProfile(res.data.data))
+      .catch(() => setProfile(null));
+  }, [isAuthenticated]);
 
   useEffect(() => {
     api.get<ApiResponse<{ slug: string; title: string }[]>>('/pages')
@@ -79,26 +90,55 @@ export function HomePage() {
               />
             </div>
             {isAuthenticated ? (
-              <Link
-                to="/account"
-                className="whitespace-nowrap rounded-full border border-[#DDE1E5] px-3.5 py-1.5 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7]"
-              >
-                Account
-              </Link>
+              <div className="group relative">
+                <button
+                  type="button"
+                  className="flex h-9 w-9 overflow-hidden rounded-full border border-[#DDE1E5] transition hover:ring-2 hover:ring-[#15171A]/15"
+                  aria-label="Account menu"
+                >
+                  <img
+                    src={
+                      profile?.avatarUrl ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=15171a&color=fff&size=80`
+                    }
+                    alt={profile?.displayName || 'Account'}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+                <div className="invisible absolute right-0 top-full z-40 w-52 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100">
+                  <div className="overflow-hidden rounded-lg border border-[#E5EFF5] bg-white py-1.5 shadow-lg">
+                    {profile && (
+                      <div className="border-b border-[#EEF2F6] px-3.5 py-2">
+                        <div className="truncate text-sm font-semibold text-[#15171A]">{profile.displayName}</div>
+                        <div className="truncate text-xs text-[#7C8B9A]">{profile.email}</div>
+                      </div>
+                    )}
+                    <Link
+                      to="/account"
+                      className="flex items-center gap-2 px-3.5 py-2 text-sm text-[#394047] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                    >
+                      <User className="h-4 w-4 text-[#7C8B9A]" />
+                      Update profile
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void logout(false)}
+                      className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-[#E53935] transition hover:bg-[#FFF5F5]"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : (
               <Link
                 to="/auth/login"
-                className="whitespace-nowrap px-2 text-sm font-medium text-[#54666D] transition hover:text-[#15171A]"
+                className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
               >
                 Sign in
               </Link>
             )}
-            <Link
-              to="/admin/posts"
-              className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
-            >
-              Write
-            </Link>
           </div>
         </div>
       </header>
