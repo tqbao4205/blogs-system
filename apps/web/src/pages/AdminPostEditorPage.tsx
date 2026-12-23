@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { Toast } from '../components/ui';
+import { GhostRichEditor } from '../components/GhostRichEditor';
 import {
   createPost,
   fetchAdminPost,
@@ -70,6 +71,7 @@ export function AdminPostEditorPage() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [excerpt, setExcerpt] = useState('');
   const [markdown, setMarkdown] = useState('');
+  const [contentHtml, setContentHtml] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [featured, setFeatured] = useState(false);
   const [metaTitle, setMetaTitle] = useState('');
@@ -83,12 +85,9 @@ export function AdminPostEditorPage() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadingInline, setUploadingInline] = useState(false);
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const inlineInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -104,6 +103,7 @@ export function AdminPostEditorPage() {
         setSlugTouched(true);
         setExcerpt(post.excerpt ?? '');
         setMarkdown(post.contentMarkdown ?? '');
+        setContentHtml(post.contentHtml || `<p>${renderSimpleMarkdown(post.contentMarkdown ?? '')}</p>`);
         setCoverImageUrl(post.coverImageUrl ?? '');
         setFeatured(post.featured);
         setMetaTitle(post.metaTitle ?? '');
@@ -127,7 +127,7 @@ export function AdminPostEditorPage() {
     slug: slug.trim() || undefined,
     excerpt: excerpt.trim() || undefined,
     contentMarkdown: markdown,
-    contentHtml: `<p>${renderSimpleMarkdown(markdown)}</p>`,
+    contentHtml: contentHtml || `<p>${renderSimpleMarkdown(markdown)}</p>`,
     coverImageUrl: coverImageUrl.trim() || undefined,
     featured,
     metaTitle: metaTitle.trim() || undefined,
@@ -249,47 +249,6 @@ export function AdminPostEditorPage() {
       setToast({ tone: 'danger', message: 'Image upload failed (max 5MB, JPEG/PNG/WebP/GIF/AVIF).' });
     } finally {
       setUploadingCover(false);
-    }
-  };
-
-  const insertInlineImage = async (file: File) => {
-    setUploadingInline(true);
-    const placeholder = `![Uploading ${file.name}...]()`;
-    const textarea = textareaRef.current;
-    const start = textarea?.selectionStart ?? markdown.length;
-    const end = textarea?.selectionEnd ?? markdown.length;
-    setMarkdown((prev) => `${prev.slice(0, start)}\n${placeholder}\n${prev.slice(end)}`);
-
-    try {
-      const uploaded = await uploadMedia(file, file.name);
-      const mdImage = `![${file.name}](${uploaded.url})`;
-      setMarkdown((prev) => prev.replace(placeholder, mdImage));
-      setToast({ tone: 'success', message: 'Image inserted.' });
-    } catch {
-      setMarkdown((prev) => prev.replace(`\n${placeholder}\n`, ''));
-      setToast({ tone: 'danger', message: 'Inline image upload failed.' });
-    } finally {
-      setUploadingInline(false);
-    }
-  };
-
-  const handleEditorPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = Array.from(e.clipboardData.items);
-    const imageItem = items.find((item) => item.type.startsWith('image/'));
-    if (imageItem) {
-      const file = imageItem.getAsFile();
-      if (file) {
-        e.preventDefault();
-        void insertInlineImage(file);
-      }
-    }
-  };
-
-  const handleEditorDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
-    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
-    if (file) {
-      e.preventDefault();
-      void insertInlineImage(file);
     }
   };
 
@@ -443,42 +402,15 @@ export function AdminPostEditorPage() {
               className="mb-4 w-full border-none bg-transparent text-4xl font-bold tracking-tight text-[#15171A] placeholder-[#C5D2D9] outline-none"
             />
 
-            {/* Quick insert image bar */}
-            <div className="mb-3 flex items-center gap-3 text-xs text-[#7C8B9A]">
-              <input
-                ref={inlineInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void insertInlineImage(file);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => inlineInputRef.current?.click()}
-                disabled={uploadingInline}
-                className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-[#F2F4F7] hover:text-[#15171A]"
-              >
-                <ImagePlus className="h-3.5 w-3.5" />
-                {uploadingInline ? 'Uploading image...' : 'Insert image'}
-              </button>
-              <span>Tip: drag &amp; drop or paste (Ctrl/Cmd+V) images right into the post</span>
-            </div>
-
-            {/* Markdown editor with drag/drop & paste upload */}
-            <textarea
-              ref={textareaRef}
-              value={markdown}
-              onChange={(e) => setMarkdown(e.target.value)}
-              onPaste={handleEditorPaste}
-              onDrop={handleEditorDrop}
-              onDragOver={(e) => e.preventDefault()}
-              placeholder="Begin writing your post..."
-              rows={20}
-              className="w-full resize-none border-none bg-transparent text-[17px] leading-relaxed text-[#394047] placeholder-[#C5D2D9] outline-none"
+            {/* Real TipTap WYSIWYG rich editor with inline image rendering */}
+            <GhostRichEditor
+              content={contentHtml}
+              onChange={(html, plainText) => {
+                setContentHtml(html);
+                setMarkdown(plainText);
+              }}
+              onError={(msg) => setToast({ tone: 'danger', message: msg })}
+              onSuccess={(msg) => setToast({ tone: 'success', message: msg })}
             />
           </div>
         </main>
