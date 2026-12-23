@@ -189,41 +189,9 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-10">
-        {/* Tag filter pills */}
-        {tags.length > 0 && !query.trim() && (
-          <div className="mb-8 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedTag('')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                selectedTag === ''
-                  ? 'bg-[#15171A] text-white'
-                  : 'border border-[#E5EFF5] bg-white text-[#54666D] hover:border-[#15171A] hover:text-[#15171A]'
-              }`}
-            >
-              All
-            </button>
-            {tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => setSelectedTag(tag.slug)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  selectedTag === tag.slug
-                    ? 'bg-[#15171A] text-white'
-                    : 'border border-[#E5EFF5] bg-white text-[#54666D] hover:border-[#15171A] hover:text-[#15171A]'
-                }`}
-              >
-                {tag.name}
-                <span className="ml-1 opacity-60">{tag.postCount}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {loading ? (
           <div className="py-20 text-center text-sm text-[#7C8B9A]">Loading stories...</div>
-        ) : posts.length === 0 ? (
+        ) : posts.length === 0 && !featured ? (
           <div className="py-24 text-center">
             <h2 className="text-2xl font-bold">No published posts yet</h2>
             <p className="mt-2 text-sm text-[#7C8B9A]">
@@ -232,11 +200,11 @@ export function HomePage() {
           </div>
         ) : (
           <>
-            {/* Featured hero post */}
+            {/* Featured hero post at top */}
             {featured && (
               <Link
                 to={`/posts/${featured.slug}`}
-                className="group mb-14 grid gap-8 overflow-hidden md:grid-cols-2 md:items-center"
+                className="group mb-12 grid gap-8 overflow-hidden md:grid-cols-2 md:items-center"
               >
                 {featured.coverImageUrl ? (
                   <img
@@ -265,6 +233,43 @@ export function HomePage() {
                   </p>
                 </div>
               </Link>
+            )}
+
+            {/* Tag filter bar placed cleanly below Featured post */}
+            {tags.length > 0 && !query.trim() && (
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-y border-[#EEF2F6] py-4">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#7C8B9A]">
+                  Browse by topic
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTag('')}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      selectedTag === ''
+                        ? 'bg-[#15171A] text-white shadow-sm'
+                        : 'bg-[#F2F4F7] text-[#54666D] hover:bg-[#E5EFF5] hover:text-[#15171A]'
+                    }`}
+                  >
+                    All
+                  </button>
+                  {tags.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setSelectedTag(tag.slug)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                        selectedTag === tag.slug
+                          ? 'bg-[#15171A] text-white shadow-sm'
+                          : 'bg-[#F2F4F7] text-[#54666D] hover:bg-[#E5EFF5] hover:text-[#15171A]'
+                      }`}
+                    >
+                      {tag.name}
+                      <span className="ml-1.5 text-[11px] opacity-60">{tag.postCount}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
 
             {/* Posts grid */}
