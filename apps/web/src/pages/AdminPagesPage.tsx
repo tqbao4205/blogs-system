@@ -170,16 +170,12 @@ export function AdminPagesPage() {
                     {p.status === 'PUBLISHED' && (
                       <button type="button" onClick={() => handleAction(p.id, 'unpublish')} className="rounded px-2.5 py-1 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]">Unpublish</button>
                     )}
-                    {p.status === 'TRASHED' ? (
-                      <>
-                        <button type="button" onClick={() => handleAction(p.id, 'restore')} className="rounded px-2.5 py-1 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]">Restore</button>
-                        <button type="button" onClick={() => setConfirmDeletePage(p)} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-[#E53935] hover:bg-[#FFF5F5]">
-                          <Trash2 className="h-3.5 w-3.5" /> Delete
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" onClick={() => handleAction(p.id, 'trash')} className="rounded px-2 py-1 text-xs text-[#E53935] hover:bg-[#FFF5F5]">Trash</button>
+                    {p.status === 'TRASHED' && (
+                      <button type="button" onClick={() => handleAction(p.id, 'restore')} className="rounded px-2.5 py-1 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]">Restore</button>
                     )}
+                    <button type="button" onClick={() => setConfirmDeletePage(p)} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-[#E53935] hover:bg-[#FFF5F5]">
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
                   </div>
                 </div>
               ))}

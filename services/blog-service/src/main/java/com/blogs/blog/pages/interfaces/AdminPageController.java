@@ -109,10 +109,7 @@ public class AdminPageController {
     @DeleteMapping("/{id}")
     @Transactional
     public ResponseEntity<ApiResponse<Void>> hardDelete(@PathVariable UUID id) {
-        StaticPage page = findOrThrow(id);
-        if (page.getStatus() != StaticPage.Status.TRASHED) {
-            throw new IllegalStateException("Only trashed pages can be permanently deleted");
-        }
+        findOrThrow(id);
         repository.deleteById(id);
         return ResponseEntity.ok(ApiResponse.okMessage("Page permanently deleted"));
     }
