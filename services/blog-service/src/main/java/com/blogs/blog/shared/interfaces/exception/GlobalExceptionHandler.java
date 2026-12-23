@@ -1,5 +1,8 @@
 package com.blogs.blog.shared.interfaces.exception;
 
+import com.blogs.blog.posts.domain.exception.InvalidPostStateException;
+import com.blogs.blog.posts.domain.exception.PostNotFoundException;
+import com.blogs.blog.posts.domain.exception.PostSlugAlreadyExistsException;
 import com.blogs.blog.tags.domain.exception.TagAlreadyExistsException;
 import com.blogs.blog.tags.domain.exception.TagNotFoundException;
 import com.blogs.common.web.ApiResponse;
@@ -23,6 +26,18 @@ public class GlobalExceptionHandler extends BaseGlobalExceptionHandler {
 
     @ExceptionHandler(TagAlreadyExistsException.class)
     public ResponseEntity<ApiResponse<Void>> handleTagAlreadyExists(TagAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(HttpStatus.CONFLICT.value(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(PostNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePostNotFound(PostNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
+    }
+
+    @ExceptionHandler({PostSlugAlreadyExistsException.class, InvalidPostStateException.class})
+    public ResponseEntity<ApiResponse<Void>> handlePostConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(HttpStatus.CONFLICT.value(), ex.getMessage()));
     }
