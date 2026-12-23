@@ -474,7 +474,8 @@ export function GhostRichEditor({
               </button>
               <button
                 type="submit"
-                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+                disabled={!imgUrl.trim()}
+                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Insert
               </button>
@@ -513,7 +514,8 @@ export function GhostRichEditor({
               </button>
               <button
                 type="submit"
-                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+                disabled={!btnLabel.trim() || !btnUrl.trim()}
+                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Insert button
               </button>
