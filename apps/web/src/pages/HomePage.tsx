@@ -235,40 +235,27 @@ export function HomePage() {
               </Link>
             )}
 
-            {/* Tag filter bar placed cleanly below Featured post */}
+            {/* Scalable topic filter dropdown (works cleanly even with 100+ tags) */}
             {tags.length > 0 && !query.trim() && (
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-y border-[#EEF2F6] py-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#7C8B9A]">
-                  Browse by topic
+              <div className="mb-8 flex items-center justify-between gap-4 border-b border-[#EEF2F6] pb-4">
+                <span className="text-sm font-semibold text-[#15171A]">
+                  {selectedTag
+                    ? tags.find((t) => t.slug === selectedTag)?.name || 'Filtered posts'
+                    : 'Latest stories'}
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTag('')}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      selectedTag === ''
-                        ? 'bg-[#15171A] text-white shadow-sm'
-                        : 'bg-[#F2F4F7] text-[#54666D] hover:bg-[#E5EFF5] hover:text-[#15171A]'
-                    }`}
-                  >
-                    All
-                  </button>
+                <select
+                  value={selectedTag}
+                  onChange={(e) => setSelectedTag(e.target.value)}
+                  aria-label="Filter by tag"
+                  className="h-9 rounded-full border border-[#DDE1E5] bg-white px-4 text-xs font-medium text-[#15171A] outline-none transition hover:border-[#15171A] focus:border-[#15171A]"
+                >
+                  <option value="">All topics</option>
                   {tags.map((tag) => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => setSelectedTag(tag.slug)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                        selectedTag === tag.slug
-                          ? 'bg-[#15171A] text-white shadow-sm'
-                          : 'bg-[#F2F4F7] text-[#54666D] hover:bg-[#E5EFF5] hover:text-[#15171A]'
-                      }`}
-                    >
-                      {tag.name}
-                      <span className="ml-1.5 text-[11px] opacity-60">{tag.postCount}</span>
-                    </button>
+                    <option key={tag.id} value={tag.slug}>
+                      {tag.name} ({tag.postCount})
+                    </option>
                   ))}
-                </div>
+                </select>
               </div>
             )}
 
