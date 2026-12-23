@@ -3,6 +3,7 @@ package com.blogs.engagement.comments.interfaces.rest;
 import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.comments.application.query.CommentResult;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
+import com.blogs.engagement.comments.application.usecase.DeleteCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
 import com.blogs.engagement.comments.application.usecase.UpdateCommentUseCase;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +42,8 @@ public class CommentController {
     private final CreateCommentUseCase createCommentUseCase;
     /** Use case UC-23: chỉnh sửa bình luận chính chủ và phát realtime qua WebSocket. */
     private final UpdateCommentUseCase updateCommentUseCase;
+    /** Use case UC-24: xóa mềm bình luận chính chủ và phát realtime qua WebSocket. */
+    private final DeleteCommentUseCase deleteCommentUseCase;
 
     /**
      * UC-21: Lấy danh sách bình luận 2 cấp đang hiển thị công khai của một bài viết.
@@ -86,5 +90,19 @@ public class CommentController {
         UUID userId = UUID.fromString(jwt.getSubject());
         CommentResult result = updateCommentUseCase.execute(id, userId, request.content());
         return ResponseEntity.ok(ApiResponse.ok("Comment updated", CommentResponse.from(result)));
+    }
+
+    /**
+     * UC-24: Xóa mềm bình luận chính chủ.
+     */
+    @DeleteMapping("/comments/{id}")
+    @PreAuthorize("hasAuthority('comment:write')")
+    public ResponseEntity<ApiResponse<Void>> deleteComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        deleteCommentUseCase.execute(id, userId);
+        return ResponseEntity.ok(ApiResponse.ok("Comment deleted", null));
     }
 }

@@ -85,6 +85,13 @@ public final class Comment {
     }
 
     /**
+     * Trả về bản sao Comment với trạng thái mới (dùng cho soft delete, hide, unhide).
+     */
+    public Comment withStatus(CommentStatus newStatus, Instant now) {
+        return new Comment(id, postId, authorId, parentId, content, Objects.requireNonNull(newStatus), createdAt, now);
+    }
+
+    /**
      * Kiểm tra bình luận này có phải là bình luận gốc (cấp 1) hay không.
      */
     public boolean isRoot() {
