@@ -21,4 +21,24 @@ public interface SpringDataMediaAssetRepository extends JpaRepository<MediaAsset
     List<MediaAssetJpaEntity> findByPostId(UUID postId);
 
     java.util.Optional<MediaAssetJpaEntity> findByUrl(String url);
+
+    /**
+     * Tìm ảnh mồ côi (post_id IS NULL, cũ hơn cutoff) và không còn được tham chiếu trong posts/pages.
+     */
+    @Query(value = """
+            SELECT m.* FROM media_assets m
+            WHERE m.post_id IS NULL
+              AND m.created_at < :cutoff
+              AND NOT EXISTS (
+                  SELECT 1 FROM posts p
+                  WHERE p.cover_image_url = m.url
+                     OR p.content_html LIKE CONCAT('%', m.url, '%')
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM pages pg
+                  WHERE pg.cover_image_url = m.url
+                     OR pg.content_html LIKE CONCAT('%', m.url, '%')
+              )
+            """, nativeQuery = true)
+    List<MediaAssetJpaEntity> findOrphanAssets(@Param("cutoff") java.time.Instant cutoff);
 }
