@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/tags/**").permitAll()
                         .requestMatchers("/api/v1/admin/tags/**").hasAuthority("tag:write")
                         .requestMatchers("/api/v1/admin/posts/**").hasAuthority("post:write")
+                        .requestMatchers("/api/v1/admin/media/**").hasAuthority("media:write")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
