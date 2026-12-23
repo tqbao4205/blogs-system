@@ -9,9 +9,15 @@ export function HomePage() {
   const { isAuthenticated, logout } = useAuth();
   const [profile, setProfile] = useState<{ displayName: string; email: string; avatarUrl?: string | null } | null>(null);
   const [posts, setPosts] = useState<PostSummary[]>([]);
+  const [tags, setTags] = useState<{ id: string; name: string; slug: string; postCount: number }[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [navPages, setNavPages] = useState<{ slug: string; title: string }[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const PAGE_SIZE = 6;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -27,19 +33,34 @@ export function HomePage() {
     api.get<ApiResponse<{ slug: string; title: string }[]>>('/pages')
       .then((res) => setNavPages(res.data.data ?? []))
       .catch(() => setNavPages([]));
+    api.get<ApiResponse<{ id: string; name: string; slug: string; postCount: number }[]>>('/tags')
+      .then((res) => setTags(res.data.data ?? []))
+      .catch(() => setTags([]));
   }, []);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);
+      setPage(1);
       try {
         const res = query.trim().length >= 2
-          ? await api.get<ApiResponse<PostSummary[]>>('/posts/search', { params: { q: query.trim() } })
-          : await api.get<ApiResponse<PostSummary[]>>('/posts', { params: { page: 1, limit: 12 } });
-        if (active) setPosts(res.data.data ?? []);
+          ? await api.get<ApiResponse<PostSummary[]>>('/posts/search', {
+              params: { q: query.trim(), page: 1, limit: PAGE_SIZE },
+            })
+          : await api.get<ApiResponse<PostSummary[]>>('/posts', {
+              params: { page: 1, limit: PAGE_SIZE, tag: selectedTag || undefined },
+            });
+        const items = res.data.data ?? [];
+        if (active) {
+          setPosts(items);
+          setHasMore(items.length === PAGE_SIZE);
+        }
       } catch {
-        if (active) setPosts([]);
+        if (active) {
+          setPosts([]);
+          setHasMore(false);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -49,9 +70,29 @@ export function HomePage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, selectedTag]);
 
-  const featured = !query.trim() ? posts.find((p) => p.featured) : undefined;
+  const handleLoadMore = async () => {
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = query.trim().length >= 2
+        ? await api.get<ApiResponse<PostSummary[]>>('/posts/search', {
+            params: { q: query.trim(), page: nextPage, limit: PAGE_SIZE },
+          })
+        : await api.get<ApiResponse<PostSummary[]>>('/posts', {
+            params: { page: nextPage, limit: PAGE_SIZE, tag: selectedTag || undefined },
+          });
+      const items = res.data.data ?? [];
+      setPosts((prev) => [...prev, ...items]);
+      setPage(nextPage);
+      setHasMore(items.length === PAGE_SIZE);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const featured = !query.trim() && !selectedTag ? posts.find((p) => p.featured) : undefined;
   const rest = featured ? posts.filter((p) => p.id !== featured.id) : posts;
 
   return (
@@ -143,7 +184,39 @@ export function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-12">
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        {/* Tag filter pills */}
+        {tags.length > 0 && !query.trim() && (
+          <div className="mb-8 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedTag('')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                selectedTag === ''
+                  ? 'bg-[#15171A] text-white'
+                  : 'border border-[#E5EFF5] bg-white text-[#54666D] hover:border-[#15171A] hover:text-[#15171A]'
+              }`}
+            >
+              All
+            </button>
+            {tags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                onClick={() => setSelectedTag(tag.slug)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  selectedTag === tag.slug
+                    ? 'bg-[#15171A] text-white'
+                    : 'border border-[#E5EFF5] bg-white text-[#54666D] hover:border-[#15171A] hover:text-[#15171A]'
+                }`}
+              >
+                {tag.name}
+                <span className="ml-1 opacity-60">{tag.postCount}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {loading ? (
           <div className="py-20 text-center text-sm text-[#7C8B9A]">Loading stories...</div>
         ) : posts.length === 0 ? (
@@ -198,6 +271,7 @@ export function HomePage() {
                     <img
                       src={post.coverImageUrl}
                       alt={post.title}
+                      loading="lazy"
                       className="aspect-[16/10] w-full rounded-lg object-cover transition group-hover:opacity-95"
                     />
                   ) : (
@@ -218,6 +292,19 @@ export function HomePage() {
                 </Link>
               ))}
             </div>
+
+            {hasMore && (
+              <div className="mt-12 text-center">
+                <button
+                  type="button"
+                  onClick={() => void handleLoadMore()}
+                  disabled={loadingMore}
+                  className="rounded-full border border-[#DDE1E5] bg-white px-6 py-2.5 text-sm font-semibold text-[#15171A] transition hover:border-[#15171A] hover:bg-[#F9FAFB] disabled:opacity-50"
+                >
+                  {loadingMore ? 'Loading...' : 'Load more stories'}
+                </button>
+              </div>
+            )}
           </>
         )}
       </main>
