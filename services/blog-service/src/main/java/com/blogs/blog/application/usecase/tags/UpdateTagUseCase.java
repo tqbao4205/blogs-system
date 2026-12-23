@@ -1,7 +1,9 @@
-package com.blogs.blog.application.tags;
+package com.blogs.blog.application.usecase.tags;
 
+import com.blogs.blog.application.command.UpdateTagCommand;
 import com.blogs.blog.application.query.TagResult;
 import com.blogs.blog.domain.exception.TagAlreadyExistsException;
+import com.blogs.blog.domain.exception.TagNotFoundException;
 import com.blogs.blog.domain.model.Tag;
 import com.blogs.blog.domain.repository.TagRepository;
 import com.blogs.common.redis.SafeCacheService;
@@ -10,31 +12,40 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
- * UC-49: Tạo Tag mới. Tự sinh slug từ name nếu người dùng bỏ trống.
+ * UC-50: Cập nhật thông tin Tag. Evict cả cache của slug cũ và slug mới.
  */
 @Service
 @RequiredArgsConstructor
-public class CreateTagUseCase {
+public class UpdateTagUseCase {
 
     private final TagRepository tagRepository;
     private final SafeCacheService safeCacheService;
 
     @Transactional
-    public TagResult execute(String name, String slug, String description) {
-        Tag tag = Tag.create(name, slug, description, Instant.now());
+    public TagResult execute(UpdateTagCommand command) {
+        UUID id = command.id();
+        Tag tag = tagRepository.findById(id)
+                .orElseThrow(() -> new TagNotFoundException(id.toString()));
 
-        if (tagRepository.existsByNameIgnoreCase(tag.getName())) {
+        String oldSlug = tag.getSlug();
+        tag.update(command.name(), command.slug(), command.description(), Instant.now());
+
+        if (tagRepository.existsByNameIgnoreCaseAndIdNot(tag.getName(), id)) {
             throw new TagAlreadyExistsException("Tag name already exists: " + tag.getName());
         }
-        if (tagRepository.existsBySlug(tag.getSlug())) {
+        if (tagRepository.existsBySlugAndIdNot(tag.getSlug(), id)) {
             throw new TagAlreadyExistsException("Tag slug already exists: " + tag.getSlug());
         }
 
         Tag saved = tagRepository.save(tag);
         safeCacheService.evict(GetPublicTagsUseCase.PUBLIC_TAGS_LIST_CACHE_KEY);
-        safeCacheService.evict(GetPublicTagsUseCase.PUBLIC_TAG_SLUG_CACHE_PREFIX + saved.getSlug());
+        safeCacheService.evict(GetPublicTagsUseCase.PUBLIC_TAG_SLUG_CACHE_PREFIX + oldSlug);
+        if (!oldSlug.equals(saved.getSlug())) {
+            safeCacheService.evict(GetPublicTagsUseCase.PUBLIC_TAG_SLUG_CACHE_PREFIX + saved.getSlug());
+        }
 
         return new TagResult(
                 saved.getId(),

@@ -1,4 +1,4 @@
-package com.blogs.blog.application.tags;
+package com.blogs.blog.application.usecase.tags;
 
 import com.blogs.blog.domain.exception.TagNotFoundException;
 import com.blogs.blog.domain.model.Tag;

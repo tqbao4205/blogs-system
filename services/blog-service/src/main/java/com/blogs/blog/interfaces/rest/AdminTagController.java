@@ -1,10 +1,12 @@
 package com.blogs.blog.interfaces.rest;
 
+import com.blogs.blog.application.command.CreateTagCommand;
+import com.blogs.blog.application.command.UpdateTagCommand;
 import com.blogs.blog.application.query.TagResult;
-import com.blogs.blog.application.tags.CreateTagUseCase;
-import com.blogs.blog.application.tags.DeleteTagUseCase;
-import com.blogs.blog.application.tags.ListAdminTagsUseCase;
-import com.blogs.blog.application.tags.UpdateTagUseCase;
+import com.blogs.blog.application.usecase.tags.CreateTagUseCase;
+import com.blogs.blog.application.usecase.tags.DeleteTagUseCase;
+import com.blogs.blog.application.usecase.tags.ListAdminTagsUseCase;
+import com.blogs.blog.application.usecase.tags.UpdateTagUseCase;
 import com.blogs.blog.interfaces.rest.dto.tag.CreateTagRequest;
 import com.blogs.blog.interfaces.rest.dto.tag.UpdateTagRequest;
 import com.blogs.common.web.ApiResponse;
@@ -46,11 +48,11 @@ public class AdminTagController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<TagResult>> createTag(@Valid @RequestBody CreateTagRequest request) {
-        TagResult created = createTagUseCase.execute(
+        TagResult created = createTagUseCase.execute(new CreateTagCommand(
                 request.name(),
                 request.slug(),
                 request.description()
-        );
+        ));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created("Tag created successfully", created));
     }
 
@@ -59,12 +61,12 @@ public class AdminTagController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateTagRequest request
     ) {
-        TagResult updated = updateTagUseCase.execute(
+        TagResult updated = updateTagUseCase.execute(new UpdateTagCommand(
                 id,
                 request.name(),
                 request.slug(),
                 request.description()
-        );
+        ));
         return ResponseEntity.ok(ApiResponse.ok(updated));
     }
 

@@ -1,4 +1,4 @@
-package com.blogs.blog.application.tags;
+package com.blogs.blog.application.usecase.tags;
 
 import com.blogs.blog.application.query.TagResult;
 import com.blogs.blog.domain.repository.TagRepository;
