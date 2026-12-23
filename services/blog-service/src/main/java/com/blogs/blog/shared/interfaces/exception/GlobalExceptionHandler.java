@@ -1,6 +1,7 @@
 package com.blogs.blog.shared.interfaces.exception;
 
 import com.blogs.blog.media.domain.exception.MediaNotFoundException;
+import com.blogs.blog.pages.domain.PageNotFoundException;
 import com.blogs.blog.posts.domain.exception.InvalidPostStateException;
 import com.blogs.blog.posts.domain.exception.PostNotFoundException;
 import com.blogs.blog.posts.domain.exception.PostSlugAlreadyExistsException;
@@ -45,6 +46,12 @@ public class GlobalExceptionHandler extends BaseGlobalExceptionHandler {
 
     @ExceptionHandler(MediaNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleMediaNotFound(MediaNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(PageNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePageNotFound(PageNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
     }
