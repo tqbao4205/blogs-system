@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Bookmark } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
+import { bookmarkApi } from '../lib/bookmarkApi';
+import { useAuth } from '../context/AuthContext';
 import type { PostDetail } from '../lib/postApi';
 
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [post, setPost] = useState<PostDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -19,6 +25,37 @@ export function PostDetailPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !post?.id) {
+      setBookmarked(false);
+      return;
+    }
+    bookmarkApi
+      .list()
+      .then((items) => setBookmarked(items.some((item) => item.postId === post.id)))
+      .catch(() => setBookmarked(false));
+  }, [isAuthenticated, post?.id]);
+
+  const handleToggleBookmark = async () => {
+    if (!post) return;
+    if (!isAuthenticated) {
+      navigate('/auth/login');
+      return;
+    }
+    setBookmarkBusy(true);
+    try {
+      if (bookmarked) {
+        await bookmarkApi.remove(post.id);
+        setBookmarked(false);
+      } else {
+        await bookmarkApi.add(post.id);
+        setBookmarked(true);
+      }
+    } finally {
+      setBookmarkBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white text-[#15171A]">
       <header className="border-b border-[#E5EFF5]">
@@ -27,9 +64,27 @@ export function PostDetailPage() {
             <ArrowLeft className="h-4 w-4" />
             All stories
           </Link>
-          <Link to="/" className="text-base font-bold tracking-tight">
-            Blogs System
-          </Link>
+          <div className="flex items-center gap-4">
+            {post && (
+              <button
+                type="button"
+                onClick={handleToggleBookmark}
+                disabled={bookmarkBusy}
+                aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark post'}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
+                  bookmarked
+                    ? 'border-[#15171A] bg-[#15171A] text-white'
+                    : 'border-[#DCE5EB] text-[#394047] hover:border-[#15171A] hover:text-[#15171A]'
+                }`}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? 'fill-current' : ''}`} />
+                {bookmarked ? 'Saved' : 'Save'}
+              </button>
+            )}
+            <Link to="/" className="text-base font-bold tracking-tight">
+              Blogs System
+            </Link>
+          </div>
         </div>
       </header>
 

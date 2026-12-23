@@ -17,6 +17,7 @@ import { PostDetailPage } from './pages/PostDetailPage';
 import { StaticPageView } from './pages/StaticPageView';
 import { AdminPagesPage } from './pages/AdminPagesPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
+import { BookmarksPage } from './pages/BookmarksPage';
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/bookmarks" element={<BookmarksPage />} />
           <Route path="/authors/:slug" element={<AuthorPage />} />
           <Route path="/admin/posts" element={<AdminPostsPage />} />
           <Route path="/admin/posts/new" element={<AdminPostEditorPage />} />

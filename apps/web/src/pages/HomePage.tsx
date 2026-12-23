@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, LogOut, Search, User } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, LogOut, Search, User } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { PostSummary } from '../lib/postApi';
@@ -189,6 +189,13 @@ export function HomePage() {
                     >
                       <User className="h-4 w-4 text-[#7C8B9A]" />
                       Update profile
+                    </Link>
+                    <Link
+                      to="/bookmarks"
+                      className="flex items-center gap-2 px-3.5 py-2 text-sm text-[#394047] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                    >
+                      <Bookmark className="h-4 w-4 text-[#7C8B9A]" />
+                      Bookmarks
                     </Link>
                     <button
                       type="button"

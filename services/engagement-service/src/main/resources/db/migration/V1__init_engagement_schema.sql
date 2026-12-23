@@ -78,15 +78,15 @@ CREATE INDEX IF NOT EXISTS idx_post_views_date ON post_views (viewed_date DESC);
 
 -- Transactional Outbox Pattern cho event newsletter gửi qua Kafka
 CREATE TABLE IF NOT EXISTS outbox_events (
-    id            UUID         PRIMARY KEY,
-    aggregate_type VARCHAR(100) NOT NULL,
-    aggregate_id   VARCHAR(100) NOT NULL,
-    event_type     VARCHAR(100) NOT NULL,
-    payload        TEXT         NOT NULL,
-    status         VARCHAR(20)  NOT NULL DEFAULT 'PENDING', -- PENDING | SENT | FAILED
-    retry_count    INTEGER      NOT NULL DEFAULT 0,
-    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    processed_at   TIMESTAMPTZ  NULL
+    id              UUID PRIMARY KEY,
+    aggregate_type  VARCHAR(100) NOT NULL,
+    aggregate_id    UUID NOT NULL,
+    event_type      VARCHAR(100) NOT NULL,
+    payload         JSONB NOT NULL,
+    status          VARCHAR(20) NOT NULL,
+    retry_count     INT NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL,
+    published_at    TIMESTAMPTZ
 );
 
 CREATE INDEX IF NOT EXISTS idx_outbox_events_status_created ON outbox_events (status, created_at ASC);
