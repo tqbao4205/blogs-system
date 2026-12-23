@@ -1,4 +1,4 @@
-package com.blogs.blog.interfaces.rest;
+package com.blogs.blog.interfaces.exception;
 
 import com.blogs.blog.domain.exception.TagAlreadyExistsException;
 import com.blogs.blog.domain.exception.TagNotFoundException;

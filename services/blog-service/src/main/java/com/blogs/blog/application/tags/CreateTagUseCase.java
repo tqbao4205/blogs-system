@@ -1,6 +1,6 @@
 package com.blogs.blog.application.tags;
 
-import com.blogs.blog.application.dto.tag.TagResult;
+import com.blogs.blog.application.query.TagResult;
 import com.blogs.blog.domain.exception.TagAlreadyExistsException;
 import com.blogs.blog.domain.model.Tag;
 import com.blogs.blog.domain.repository.TagRepository;

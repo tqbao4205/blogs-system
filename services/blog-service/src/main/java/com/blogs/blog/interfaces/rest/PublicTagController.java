@@ -1,6 +1,6 @@
 package com.blogs.blog.interfaces.rest;
 
-import com.blogs.blog.application.dto.tag.TagResult;
+import com.blogs.blog.application.query.TagResult;
 import com.blogs.blog.application.tags.GetPublicTagsUseCase;
 import com.blogs.common.web.ApiResponse;
 import lombok.RequiredArgsConstructor;

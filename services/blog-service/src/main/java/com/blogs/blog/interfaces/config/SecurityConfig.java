@@ -1,4 +1,4 @@
-package com.blogs.blog.infrastructure.config;
+package com.blogs.blog.interfaces.config;
 
 import com.blogs.common.security.JwtDenylistFilter;
 import com.blogs.common.security.KeycloakJwtAuthenticationConverter;
