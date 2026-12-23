@@ -63,6 +63,13 @@ public final class CommentReport {
         return new CommentReport(id, commentId, reporterId, reason, status, createdAt);
     }
 
+    /**
+     * Trả về bản sao CommentReport với trạng thái xử lý mới (RESOLVED / DISMISSED).
+     */
+    public CommentReport withStatus(ReportStatus newStatus) {
+        return new CommentReport(id, commentId, reporterId, reason, Objects.requireNonNull(newStatus), createdAt);
+    }
+
     public UUID getId() {
         return id;
     }

@@ -1,5 +1,6 @@
 package com.blogs.engagement.comments.infrastructure.persistence.repository;
 
+import com.blogs.engagement.comments.domain.model.ReportStatus;
 import com.blogs.engagement.comments.infrastructure.persistence.entity.CommentReportJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,4 +17,10 @@ public interface SpringDataCommentReportRepository extends JpaRepository<Comment
     /** Lấy danh sách commentId mà một người dùng đã từng báo cáo. */
     @Query("SELECT DISTINCT r.commentId FROM CommentReportJpaEntity r WHERE r.reporterId = :reporterId")
     List<UUID> findReportedCommentIdsByReporterId(@Param("reporterId") UUID reporterId);
+
+    /** Admin: lấy tất cả báo cáo vi phạm, mới nhất lên trước (UC-61). */
+    List<CommentReportJpaEntity> findAllByOrderByCreatedAtDesc();
+
+    /** Admin: lọc báo cáo vi phạm theo trạng thái, mới nhất lên trước (UC-61). */
+    List<CommentReportJpaEntity> findByStatusOrderByCreatedAtDesc(ReportStatus status);
 }

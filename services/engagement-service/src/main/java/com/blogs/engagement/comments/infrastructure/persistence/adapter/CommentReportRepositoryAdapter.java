@@ -1,6 +1,7 @@
 package com.blogs.engagement.comments.infrastructure.persistence.adapter;
 
 import com.blogs.engagement.comments.domain.model.CommentReport;
+import com.blogs.engagement.comments.domain.model.ReportStatus;
 import com.blogs.engagement.comments.domain.repository.CommentReportRepository;
 import com.blogs.engagement.comments.infrastructure.persistence.entity.CommentReportJpaEntity;
 import com.blogs.engagement.comments.infrastructure.persistence.repository.SpringDataCommentReportRepository;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -19,9 +21,6 @@ public class CommentReportRepositoryAdapter implements CommentReportRepository {
 
     private final SpringDataCommentReportRepository springDataRepository;
 
-    /**
-     * Lưu báo cáo vi phạm bình luận vào DB và trả về domain model đã lưu.
-     */
     @Override
     public CommentReport save(CommentReport report) {
         CommentReportJpaEntity entity = new CommentReportJpaEntity(
@@ -32,22 +31,35 @@ public class CommentReportRepositoryAdapter implements CommentReportRepository {
                 report.getStatus(),
                 report.getCreatedAt()
         );
-        CommentReportJpaEntity saved = springDataRepository.save(entity);
-        return CommentReport.reconstitute(
-                saved.getId(),
-                saved.getCommentId(),
-                saved.getReporterId(),
-                saved.getReason(),
-                saved.getStatus(),
-                saved.getCreatedAt()
-        );
+        return toDomain(springDataRepository.save(entity));
     }
 
-    /**
-     * Lấy danh sách commentId mà người dùng này đã từng báo cáo.
-     */
+    @Override
+    public Optional<CommentReport> findById(UUID id) {
+        return springDataRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public List<CommentReport> findAllForAdmin(ReportStatus status) {
+        List<CommentReportJpaEntity> entities = status == null
+                ? springDataRepository.findAllByOrderByCreatedAtDesc()
+                : springDataRepository.findByStatusOrderByCreatedAtDesc(status);
+        return entities.stream().map(this::toDomain).toList();
+    }
+
     @Override
     public List<UUID> findReportedCommentIdsByReporterId(UUID reporterId) {
         return springDataRepository.findReportedCommentIdsByReporterId(reporterId);
+    }
+
+    private CommentReport toDomain(CommentReportJpaEntity e) {
+        return CommentReport.reconstitute(
+                e.getId(),
+                e.getCommentId(),
+                e.getReporterId(),
+                e.getReason(),
+                e.getStatus(),
+                e.getCreatedAt()
+        );
     }
 }

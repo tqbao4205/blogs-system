@@ -16,6 +16,7 @@ test('Admin Comments E2E (UC-57): list, filter by status, and search', async ({ 
   await expect(page.getByRole('button', { name: 'Deleted' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Visible' }).click();
-  await page.getByRole('button', { name: 'All' }).click();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
   await page.getByPlaceholder('Search comments...').fill('tqbao');
+  await page.getByRole('button', { name: /Reported/i }).click();
 });

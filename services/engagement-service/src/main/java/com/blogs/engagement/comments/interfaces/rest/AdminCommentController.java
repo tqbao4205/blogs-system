@@ -2,12 +2,17 @@ package com.blogs.engagement.comments.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.comments.application.port.AuthorProfilePort;
+import com.blogs.engagement.comments.application.query.CommentReportResult;
 import com.blogs.engagement.comments.application.query.CommentResult;
 import com.blogs.engagement.comments.application.usecase.AdminDeleteCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.HideCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListAdminCommentsUseCase;
+import com.blogs.engagement.comments.application.usecase.ListCommentReportsUseCase;
+import com.blogs.engagement.comments.application.usecase.ResolveCommentReportUseCase;
 import com.blogs.engagement.comments.application.usecase.UnhideCommentUseCase;
 import com.blogs.engagement.comments.domain.model.CommentStatus;
+import com.blogs.engagement.comments.domain.model.ReportStatus;
+import com.blogs.engagement.comments.interfaces.rest.dto.CommentReportResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +44,10 @@ public class AdminCommentController {
     private final UnhideCommentUseCase unhideCommentUseCase;
     /** Use case UC-60: Admin xóa mềm bình luận. */
     private final AdminDeleteCommentUseCase adminDeleteCommentUseCase;
+    /** Use case UC-61: Admin xem danh sách báo cáo vi phạm. */
+    private final ListCommentReportsUseCase listCommentReportsUseCase;
+    /** Use case UC-62: Admin xử lý báo cáo vi phạm (RESOLVED / DISMISSED). */
+    private final ResolveCommentReportUseCase resolveCommentReportUseCase;
     /** Port lấy tên và avatar người bình luận từ identity-service (có cache Redis). */
     private final AuthorProfilePort authorProfilePort;
 
@@ -89,5 +98,28 @@ public class AdminCommentController {
     public ResponseEntity<ApiResponse<Void>> deleteComment(@PathVariable UUID id) {
         adminDeleteCommentUseCase.execute(id);
         return ResponseEntity.ok(ApiResponse.ok("Comment deleted", null));
+    }
+
+    /** UC-61: Admin xem danh sách báo cáo vi phạm bình luận. */
+    @GetMapping("/reports")
+    @PreAuthorize("hasAuthority('comment:moderate')")
+    public ResponseEntity<ApiResponse<List<CommentReportResponse>>> listReports(
+            @RequestParam(required = false) ReportStatus status
+    ) {
+        List<CommentReportResponse> items = listCommentReportsUseCase.execute(status).stream()
+                .map(CommentReportResponse::from)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok("Reports retrieved", items));
+    }
+
+    /** UC-62: Admin xử lý báo cáo vi phạm (mặc định RESOLVED, có thể truyền DISMISSED). */
+    @PostMapping("/reports/{reportId}/resolve")
+    @PreAuthorize("hasAuthority('comment:moderate')")
+    public ResponseEntity<ApiResponse<CommentReportResponse>> resolveReport(
+            @PathVariable UUID reportId,
+            @RequestParam(defaultValue = "RESOLVED") ReportStatus status
+    ) {
+        CommentReportResult result = resolveCommentReportUseCase.execute(reportId, status);
+        return ResponseEntity.ok(ApiResponse.ok("Report updated", CommentReportResponse.from(result)));
     }
 }
