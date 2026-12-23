@@ -4,16 +4,32 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
+import Underline from '@tiptap/extension-underline';
+import { TextStyle } from '@tiptap/extension-text-style';
+import Color from '@tiptap/extension-color';
+import Highlight from '@tiptap/extension-highlight';
+import TextAlign from '@tiptap/extension-text-align';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
   Code,
   Heading2,
   Heading3,
+  Highlighter,
   ImagePlus,
+  Italic,
+  Link2,
   List,
   ListOrdered,
   Minus,
   Plus,
   Quote,
+  Redo2,
+  Strikethrough,
+  Underline as UnderlineIcon,
+  Undo2,
 } from 'lucide-react';
 import { uploadMedia } from '../lib/postApi';
 
@@ -31,7 +47,7 @@ export function GhostRichEditor({
   onSuccess,
 }: GhostRichEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const editorWrapRef = useRef<HTMLDivElement>(null);
   const [uploading, setUploading] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [plusTop, setPlusTop] = useState(4);
@@ -54,16 +70,14 @@ export function GhostRichEditor({
   const editor = useEditor({
     extensions: [
       StarterKit,
-      Image.configure({
-        inline: false,
-        allowBase64: false,
-      }),
-      Link.configure({
-        openOnClick: false,
-      }),
-      Placeholder.configure({
-        placeholder: 'Begin writing your post...',
-      }),
+      Underline,
+      TextStyle,
+      Color,
+      Highlight.configure({ multicolor: true }),
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      Image.configure({ inline: false, allowBase64: false }),
+      Link.configure({ openOnClick: false }),
+      Placeholder.configure({ placeholder: 'Begin writing your post...' }),
     ],
     content,
     onUpdate: ({ editor: e }) => {
@@ -97,7 +111,7 @@ export function GhostRichEditor({
   });
 
   const updatePlusPosition = (e: NonNullable<typeof editor>) => {
-    if (!containerRef.current) return;
+    if (!editorWrapRef.current) return;
     const { selection } = e.state;
     const isEmptyLine =
       selection.$from.parent.isTextblock && selection.$from.parent.content.size === 0;
@@ -108,10 +122,10 @@ export function GhostRichEditor({
     }
     try {
       const coords = e.view.coordsAtPos(selection.from);
-      const rect = containerRef.current.getBoundingClientRect();
+      const rect = editorWrapRef.current.getBoundingClientRect();
       setPlusTop(Math.max(0, coords.top - rect.top - 4));
     } catch {
-      // ignore transient selection coordinate errors
+      // ignore transient coordinate errors
     }
   };
 
@@ -125,64 +139,48 @@ export function GhostRichEditor({
     return null;
   }
 
+  const btn = (active: boolean) =>
+    `flex h-7 w-7 items-center justify-center rounded transition ${
+      active
+        ? 'bg-[#15171A] text-white'
+        : 'text-[#626D79] hover:bg-[#F2F4F7] hover:text-[#15171A]'
+    }`;
+
+  const handleSetLink = () => {
+    const prev = editor.getAttributes('link').href as string | undefined;
+    const url = window.prompt('Enter URL', prev ?? 'https://');
+    if (url === null) return;
+    if (url.trim() === '') {
+      editor.chain().focus().unsetLink().run();
+      return;
+    }
+    editor.chain().focus().setLink({ href: url.trim() }).run();
+  };
+
   const runAndClose = (fn: () => void) => {
     fn();
     setPlusMenuOpen(false);
   };
 
   const cardItems = [
-    {
-      label: uploading ? 'Uploading...' : 'Image',
-      desc: 'Upload image from your computer',
-      icon: ImagePlus,
-      action: () => fileInputRef.current?.click(),
-    },
-    {
-      label: 'Heading 2',
-      desc: 'Large section heading',
-      icon: Heading2,
-      action: () => runAndClose(() => editor.chain().focus().toggleHeading({ level: 2 }).run()),
-    },
-    {
-      label: 'Heading 3',
-      desc: 'Medium subsection heading',
-      icon: Heading3,
-      action: () => runAndClose(() => editor.chain().focus().toggleHeading({ level: 3 }).run()),
-    },
-    {
-      label: 'Divider',
-      desc: 'Insert a horizontal rule',
-      icon: Minus,
-      action: () => runAndClose(() => editor.chain().focus().setHorizontalRule().run()),
-    },
-    {
-      label: 'Quote',
-      desc: 'Highlight a quote',
-      icon: Quote,
-      action: () => runAndClose(() => editor.chain().focus().toggleBlockquote().run()),
-    },
-    {
-      label: 'Bullet list',
-      desc: 'Create an unordered list',
-      icon: List,
-      action: () => runAndClose(() => editor.chain().focus().toggleBulletList().run()),
-    },
-    {
-      label: 'Numbered list',
-      desc: 'Create an ordered list',
-      icon: ListOrdered,
-      action: () => runAndClose(() => editor.chain().focus().toggleOrderedList().run()),
-    },
-    {
-      label: 'Code block',
-      desc: 'Add syntax-ready code block',
-      icon: Code,
-      action: () => runAndClose(() => editor.chain().focus().toggleCodeBlock().run()),
-    },
+    { label: uploading ? 'Uploading...' : 'Image', desc: 'Upload from computer', icon: ImagePlus, action: () => fileInputRef.current?.click() },
+    { label: 'Heading 2', desc: 'Large section heading', icon: Heading2, action: () => runAndClose(() => editor.chain().focus().toggleHeading({ level: 2 }).run()) },
+    { label: 'Heading 3', desc: 'Medium subsection heading', icon: Heading3, action: () => runAndClose(() => editor.chain().focus().toggleHeading({ level: 3 }).run()) },
+    { label: 'Divider', desc: 'Horizontal rule', icon: Minus, action: () => runAndClose(() => editor.chain().focus().setHorizontalRule().run()) },
+    { label: 'Quote', desc: 'Highlight a quote', icon: Quote, action: () => runAndClose(() => editor.chain().focus().toggleBlockquote().run()) },
+    { label: 'Bullet list', desc: 'Unordered list', icon: List, action: () => runAndClose(() => editor.chain().focus().toggleBulletList().run()) },
+    { label: 'Numbered list', desc: 'Ordered list', icon: ListOrdered, action: () => runAndClose(() => editor.chain().focus().toggleOrderedList().run()) },
+    { label: 'Code block', desc: 'Code snippet block', icon: Code, action: () => runAndClose(() => editor.chain().focus().toggleCodeBlock().run()) },
   ];
 
+  const currentBlock = editor.isActive('heading', { level: 2 })
+    ? 'h2'
+    : editor.isActive('heading', { level: 3 })
+      ? 'h3'
+      : 'p';
+
   return (
-    <div ref={containerRef} className="ghost-editor relative pl-12">
+    <div className="ghost-editor">
       <input
         ref={fileInputRef}
         type="file"
@@ -195,53 +193,104 @@ export function GhostRichEditor({
         }}
       />
 
-      {/* Signature Ghost circular '+' button on empty lines */}
-      {showPlus && (
-        <div
-          className="absolute left-0 z-20 transition-[top] duration-100"
-          style={{ top: plusTop }}
+      {/* Full-featured clean formatting toolbar aligned flush with title */}
+      <div className="sticky top-0 z-10 mb-5 flex flex-wrap items-center gap-0.5 rounded-lg border border-[#E5EFF5] bg-white/95 px-2 py-1.5 backdrop-blur-sm">
+        <select
+          value={currentBlock}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === 'h2') editor.chain().focus().toggleHeading({ level: 2 }).run();
+            else if (val === 'h3') editor.chain().focus().toggleHeading({ level: 3 }).run();
+            else editor.chain().focus().setParagraph().run();
+          }}
+          className="mr-1 h-7 rounded border border-[#E5EFF5] bg-white px-2 text-xs font-medium text-[#15171A] outline-none"
+          title="Text style"
         >
-          <button
-            type="button"
-            onClick={() => setPlusMenuOpen((v) => !v)}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
-              plusMenuOpen
-                ? 'rotate-45 border-[#15171A] bg-[#15171A] text-white'
-                : 'border-[#C5D2D9] bg-white text-[#626D79] hover:border-[#15171A] hover:text-[#15171A]'
-            }`}
-            aria-label="Add card"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+          <option value="p">Normal</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+        </select>
 
-          {plusMenuOpen && (
-            <div className="mt-2 w-64 overflow-hidden rounded-lg border border-[#E5EFF5] bg-white py-1.5 shadow-xl">
-              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                Primary
+        <button type="button" onClick={() => editor.chain().focus().toggleBold().run()} className={btn(editor.isActive('bold'))} title="Bold"><Bold className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleItalic().run()} className={btn(editor.isActive('italic'))} title="Italic"><Italic className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()} className={btn(editor.isActive('underline'))} title="Underline"><UnderlineIcon className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleStrike().run()} className={btn(editor.isActive('strike'))} title="Strikethrough"><Strikethrough className="h-3.5 w-3.5" /></button>
+
+        <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
+
+        <label className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7]" title="Text color">
+          <span className="text-xs font-bold underline decoration-2" style={{ textDecorationColor: (editor.getAttributes('textStyle').color as string) || '#15171A' }}>A</span>
+          <input
+            type="color"
+            className="sr-only"
+            onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+          />
+        </label>
+        <button type="button" onClick={() => editor.chain().focus().toggleHighlight({ color: '#FFF3A3' }).run()} className={btn(editor.isActive('highlight'))} title="Highlight"><Highlighter className="h-3.5 w-3.5" /></button>
+
+        <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
+
+        <button type="button" onClick={() => editor.chain().focus().setTextAlign('left').run()} className={btn(editor.isActive({ textAlign: 'left' }))} title="Align left"><AlignLeft className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().setTextAlign('center').run()} className={btn(editor.isActive({ textAlign: 'center' }))} title="Align center"><AlignCenter className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().setTextAlign('right').run()} className={btn(editor.isActive({ textAlign: 'right' }))} title="Align right"><AlignRight className="h-3.5 w-3.5" /></button>
+
+        <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
+
+        <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={btn(editor.isActive('bulletList'))} title="Bullet list"><List className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className={btn(editor.isActive('orderedList'))} title="Numbered list"><ListOrdered className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btn(editor.isActive('blockquote'))} title="Quote"><Quote className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className={btn(editor.isActive('codeBlock'))} title="Code block"><Code className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={handleSetLink} className={btn(editor.isActive('link'))} title="Link"><Link2 className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} className={btn(false)} title="Insert image"><ImagePlus className="h-3.5 w-3.5" /></button>
+
+        <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
+
+        <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Undo"><Undo2 className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
+      </div>
+
+      {/* Body text aligned flush with Post title; '+' button floats in the left gutter */}
+      <div ref={editorWrapRef} className="relative">
+        {showPlus && (
+          <div className="absolute -left-11 z-20 transition-[top] duration-100" style={{ top: plusTop }}>
+            <button
+              type="button"
+              onClick={() => setPlusMenuOpen((v) => !v)}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                plusMenuOpen
+                  ? 'rotate-45 border-[#15171A] bg-[#15171A] text-white'
+                  : 'border-[#C5D2D9] bg-white text-[#626D79] hover:border-[#15171A] hover:text-[#15171A]'
+              }`}
+              aria-label="Add card"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+
+            {plusMenuOpen && (
+              <div className="mt-2 w-60 overflow-hidden rounded-lg border border-[#E5EFF5] bg-white py-1.5 shadow-xl">
+                {cardItems.map(({ label, desc, icon: Icon, action }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={action}
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-[#F2F4F7]"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E5EFF5] bg-white text-[#15171A]">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-[#15171A]">{label}</div>
+                      <div className="truncate text-[11px] text-[#7C8B9A]">{desc}</div>
+                    </div>
+                  </button>
+                ))}
               </div>
-              {cardItems.map(({ label, desc, icon: Icon, action }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={action}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-[#F2F4F7]"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E5EFF5] bg-white text-[#15171A]">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#15171A]">{label}</div>
-                    <div className="truncate text-[11px] text-[#7C8B9A]">{desc}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Real WYSIWYG editing surface */}
-      <EditorContent editor={editor} />
+        <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }
