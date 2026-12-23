@@ -5,6 +5,7 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.SetBucketPolicyArgs;
 import lombok.RequiredArgsConstructor;
 
 import java.io.InputStream;
@@ -60,6 +61,15 @@ public class ObjectStorageService {
         if (!exists) {
             minioClient.makeBucket(
                     MakeBucketArgs.builder().bucket(properties.getBucket()).build()
+            );
+            String publicReadPolicy = """
+                    {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}
+                    """.formatted(properties.getBucket());
+            minioClient.setBucketPolicy(
+                    SetBucketPolicyArgs.builder()
+                            .bucket(properties.getBucket())
+                            .config(publicReadPolicy)
+                            .build()
             );
         }
     }
