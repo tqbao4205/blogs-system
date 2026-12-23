@@ -49,7 +49,7 @@ test.describe('Admin Tags (Ghost-style UI)', () => {
     // 6. Delete tag
     await page.getByText(updatedName).click();
     await page.getByRole('button', { name: /delete tag/i }).click();
-    await page.getByRole('button', { name: /confirm delete/i }).click();
+    await page.getByRole('button', { name: /^delete$/i }).click();
 
     await expect(page.getByText('Tag deleted.')).toBeVisible();
     await expect(page.getByText(updatedName)).not.toBeVisible();

@@ -347,44 +347,51 @@ export function AdminTagsPage() {
               {/* Footer delete action (edit mode only) */}
               {editingTag && (
                 <div className="border-t border-[#E5EFF5] px-6 py-4">
-                  {!confirmDeleteOpen ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#F5C6CB] px-3 py-1.5 text-sm font-semibold text-[#E53935] transition hover:bg-[#FEECEC]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete tag
-                    </button>
-                  ) : (
-                    <div className="rounded-md border border-[#F5C6CB] bg-[#FEECEC] p-3">
-                      <p className="text-xs text-[#B71C1C]">
-                        Delete <strong>{editingTag.name}</strong>? This tag is attached to{' '}
-                        <strong>{editingTag.postCount}</strong>{' '}
-                        {editingTag.postCount === 1 ? 'post' : 'posts'}. Posts will not be deleted.
-                      </p>
-                      <div className="mt-2.5 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handleDelete}
-                          disabled={deleting}
-                          className="rounded-md bg-[#E53935] px-3 py-1 text-xs font-semibold text-white hover:bg-[#C62828] disabled:opacity-60"
-                        >
-                          {deleting ? 'Deleting...' : 'Confirm delete'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteOpen(false)}
-                          className="rounded-md px-3 py-1 text-xs font-medium text-[#626D79] hover:text-[#15171A]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E5EFF5] bg-white px-3 py-1.5 text-sm font-medium text-[#E53935] transition hover:border-[#F5C6CB] hover:bg-[#FFF5F5]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete tag
+                  </button>
                 </div>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Ghost-style delete confirmation modal */}
+      {confirmDeleteOpen && editingTag && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h3 className="text-[17px] font-bold text-[#15171A]">
+              Delete this tag?
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#626D79]">
+              You’re about to delete <strong className="font-semibold text-[#15171A]">{editingTag.name}</strong>.
+              {editingTag.postCount > 0
+                ? ` This will remove it from ${editingTag.postCount} ${editingTag.postCount === 1 ? 'post' : 'posts'}. Posts won’t be deleted.`
+                : ' This action cannot be undone.'}
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="h-9 rounded-md border border-[#DDE1E5] bg-white px-4 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="h-9 rounded-md bg-[#E53935] px-4 text-sm font-semibold text-white transition hover:bg-[#C62828] disabled:opacity-60"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
           </div>
         </div>
       )}
