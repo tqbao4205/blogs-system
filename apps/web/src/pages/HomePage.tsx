@@ -109,7 +109,7 @@ export function HomePage() {
   };
 
   const featured = !query.trim() && !selectedTag ? (featuredPosts[featuredIndex] ?? null) : null;
-  const rest = featured ? posts.filter((p) => p.id !== featured.id) : posts;
+  const rest = posts;
 
   return (
     <div className="min-h-screen bg-white text-[#15171A]">
@@ -215,8 +215,9 @@ export function HomePage() {
             {/* Featured hero post at top */}
             {featured && (
               <Link
+                key={featured.id}
                 to={`/posts/${featured.slug}`}
-                className="group mb-12 grid gap-8 overflow-hidden md:grid-cols-2 md:items-center"
+                className="group mb-12 grid gap-8 overflow-hidden transition-opacity duration-500 md:grid-cols-2 md:items-center"
               >
                 {featured.coverImageUrl ? (
                   <img
