@@ -397,12 +397,11 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
       </div>
 
-      {/* Floating link popover positioned right under the cursor */}
+      {/* Inline link editor (part of the page flow, scrolls naturally) */}
       {linkBarOpen && (
         <form
           onSubmit={applyLink}
-          style={{ top: linkPos.top, left: linkPos.left }}
-          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2.5"
         >
           <input
             type="text"
@@ -410,29 +409,29 @@ export function GhostRichEditor({
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="https://example.com"
             autoFocus
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
           />
           <input
             type="text"
             value={linkText}
             onChange={(e) => setLinkText(e.target.value)}
-            placeholder="Display text (optional, e.g. Admin App)"
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            placeholder="Display text (optional)"
+            className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
           />
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
                 editor.chain().focus().extendMarkRange('link').unsetLink().run();
                 setLinkBarOpen(false);
               }}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
             >
               Remove
             </button>
             <button
               type="submit"
-              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
             >
               Apply
             </button>
@@ -440,12 +439,11 @@ export function GhostRichEditor({
         </form>
       )}
 
-      {/* Floating Image popover (Upload from computer OR paste URL + Alt text) */}
+      {/* Inline Image block (part of the page flow) */}
       {imgBarOpen && (
         <form
           onSubmit={insertImageByUrl}
-          style={{ top: imgPos.top, left: imgPos.left }}
-          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
+          className="mb-4 flex flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-3"
         >
           <button
             type="button"
@@ -454,39 +452,36 @@ export function GhostRichEditor({
               fileInputRef.current?.click();
             }}
             disabled={uploading}
-            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-[#C5D2D9] bg-[#F9FAFB] text-xs font-semibold text-[#15171A] transition hover:border-[#15171A] hover:bg-[#F2F4F7]"
+            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-[#C5D2D9] bg-white text-xs font-semibold text-[#15171A] transition hover:border-[#15171A]"
           >
             <ImagePlus className="h-3.5 w-3.5" />
             {uploading ? 'Uploading...' : 'Upload from computer'}
           </button>
-          <div className="text-center text-[10px] font-medium uppercase tracking-wider text-[#9CA3AF]">
-            or paste URL
-          </div>
-          <input
-            type="text"
-            value={imgUrl}
-            onChange={(e) => setImgUrl(e.target.value)}
-            placeholder="https://example.com/photo.jpg"
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <input
-            type="text"
-            value={imgAlt}
-            onChange={(e) => setImgAlt(e.target.value)}
-            placeholder="Alt text (optional)"
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={imgUrl}
+              onChange={(e) => setImgUrl(e.target.value)}
+              placeholder="Or paste image URL (https://...)"
+              className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            />
+            <input
+              type="text"
+              value={imgAlt}
+              onChange={(e) => setImgAlt(e.target.value)}
+              placeholder="Alt text (optional)"
+              className="h-8 w-40 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            />
             <button
               type="button"
               onClick={() => setImgBarOpen(false)}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
             >
               Insert
             </button>
@@ -494,12 +489,11 @@ export function GhostRichEditor({
         </form>
       )}
 
-      {/* Floating CTA Button popover */}
+      {/* Inline CTA Button block (part of the page flow) */}
       {btnBarOpen && (
         <form
           onSubmit={insertCtaButton}
-          style={{ top: btnPos.top, left: btnPos.left }}
-          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2.5"
         >
           <input
             type="text"
@@ -507,26 +501,26 @@ export function GhostRichEditor({
             onChange={(e) => setBtnLabel(e.target.value)}
             placeholder="Button text (e.g. Read more)"
             autoFocus
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
           />
           <input
             type="text"
             value={btnUrl}
             onChange={(e) => setBtnUrl(e.target.value)}
             placeholder="https://example.com"
-            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
           />
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setBtnBarOpen(false)}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
             >
               Insert button
             </button>
