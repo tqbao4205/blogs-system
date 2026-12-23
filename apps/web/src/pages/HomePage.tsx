@@ -213,9 +213,9 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-10">
-        {loading ? (
+        {loading && posts.length === 0 ? (
           <div className="py-20 text-center text-sm text-[#7C8B9A]">Loading stories...</div>
-        ) : posts.length === 0 && !featured ? (
+        ) : posts.length === 0 && featuredPosts.length === 0 ? (
           <div className="py-24 text-center">
             <h2 className="text-2xl font-bold">No published posts yet</h2>
             <p className="mt-2 text-sm text-[#7C8B9A]">
@@ -366,8 +366,12 @@ export function HomePage() {
               </div>
             )}
 
-            {/* Posts grid */}
-            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Posts grid (dims softly while loading instead of unmounting/jumping) */}
+            <div
+              className={`grid gap-10 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 ${
+                loading ? 'pointer-events-none opacity-50' : 'opacity-100'
+              }`}
+            >
               {rest.map((post) => (
                 <Link key={post.id} to={`/posts/${post.slug}`} className="group flex flex-col">
                   {post.coverImageUrl ? (
