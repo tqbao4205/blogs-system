@@ -43,6 +43,10 @@ class PostUseCasesTest {
     @Mock
     private PostRevisionRepository postRevisionRepository;
     @Mock
+    private com.blogs.blog.media.infrastructure.persistence.repository.SpringDataMediaAssetRepository mediaAssetRepository;
+    @Mock
+    private com.blogs.blog.media.application.port.MediaStoragePort mediaStoragePort;
+    @Mock
     private BlogEventPublisherPort eventPublisherPort;
     @Mock
     private SafeCacheService safeCacheService;

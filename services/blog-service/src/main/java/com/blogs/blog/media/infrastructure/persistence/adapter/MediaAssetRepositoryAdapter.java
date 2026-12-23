@@ -23,6 +23,7 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
         MediaAssetJpaEntity entity = new MediaAssetJpaEntity(
                 asset.getId(),
                 asset.getUploaderId(),
+                null,
                 asset.getFileName(),
                 asset.getObjectKey(),
                 asset.getUrl(),

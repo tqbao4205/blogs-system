@@ -29,6 +29,9 @@ public class MediaAssetJpaEntity {
     @Column(name = "uploader_id", nullable = false)
     private UUID uploaderId;
 
+    @Column(name = "post_id")
+    private UUID postId;
+
     @Column(name = "file_name", nullable = false, length = 255)
     private String fileName;
 

@@ -44,7 +44,7 @@ class MediaInfraAndControllerTest {
     @Test
     void repositoryAndStorageAdapters_shouldWork() {
         MediaAsset asset = MediaAsset.create(uploaderId, "a.png", "media/a.png", "http://minio/a.png", "image/png", 10, null, now);
-        MediaAssetJpaEntity entity = new MediaAssetJpaEntity(asset.getId(), uploaderId, "a.png", "media/a.png", "http://minio/a.png", "image/png", 10, null, now);
+        MediaAssetJpaEntity entity = new MediaAssetJpaEntity(asset.getId(), uploaderId, null, "a.png", "media/a.png", "http://minio/a.png", "image/png", 10, null, now);
 
         when(repository.save(any())).thenReturn(entity);
         when(repository.findById(asset.getId())).thenReturn(Optional.of(entity));
