@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus", "/actuator/metrics").permitAll()
+                        .requestMatchers("/ws/comments/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts/*/comments").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/newsletter/subscribe", "/api/v1/newsletter/unsubscribe").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/newsletter/confirm").permitAll()

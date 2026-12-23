@@ -33,6 +33,10 @@ spring:
           uri: ${ENGAGEMENT_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/api/v1/bookmarks/**,/api/v1/comments/**,/api/v1/newsletter/**,/api/v1/analytics/**,/api/v1/admin/comments/**,/api/v1/admin/newsletter/**,/api/v1/admin/analytics/**
+        - id: engagement-comments-ws
+          uri: ${ENGAGEMENT_WS_URL:ws://localhost:8084}
+          predicates:
+            - Path=/ws/comments/**
 
 management:
   endpoints:

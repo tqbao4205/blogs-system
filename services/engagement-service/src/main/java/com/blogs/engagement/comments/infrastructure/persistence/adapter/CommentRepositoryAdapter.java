@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,6 +31,32 @@ public class CommentRepositoryAdapter implements CommentRepository {
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    /**
+     * Tìm một bình luận theo ID trong database và chuyển sang domain model.
+     */
+    @Override
+    public Optional<Comment> findById(UUID id) {
+        return springDataRepository.findById(id).map(this::toDomain);
+    }
+
+    /**
+     * Lưu mới hoặc cập nhật bình luận vào database và trả về domain model đã lưu.
+     */
+    @Override
+    public Comment save(Comment comment) {
+        CommentJpaEntity entity = new CommentJpaEntity(
+                comment.getId(),
+                comment.getPostId(),
+                comment.getAuthorId(),
+                comment.getParentId(),
+                comment.getContent(),
+                comment.getStatus(),
+                comment.getCreatedAt(),
+                comment.getUpdatedAt()
+        );
+        return toDomain(springDataRepository.save(entity));
     }
 
     /**

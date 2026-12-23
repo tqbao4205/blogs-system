@@ -47,6 +47,17 @@ public final class Comment {
     }
 
     /**
+     * Tạo mới một bình luận ở trạng thái VISIBLE (cấp 1 nếu parentId == null, cấp 2 nếu có parentId).
+     */
+    public static Comment create(UUID postId, UUID authorId, UUID parentId, String content, Instant now) {
+        String trimmed = content == null ? "" : content.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Comment content must not be blank");
+        }
+        return new Comment(UUID.randomUUID(), postId, authorId, parentId, trimmed, CommentStatus.VISIBLE, now, now);
+    }
+
+    /**
      * Tái tạo domain object Comment từ dữ liệu đọc lên từ database.
      */
     public static Comment reconstitute(

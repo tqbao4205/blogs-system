@@ -1,12 +1,22 @@
 package com.blogs.engagement.comments.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
+import com.blogs.engagement.comments.application.query.CommentResult;
+import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
+import com.blogs.engagement.comments.interfaces.rest.dto.CreateCommentRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,7 +31,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CommentController {
 
+    /** Use case UC-21: lấy danh sách bình luận 2 cấp. */
     private final ListPostCommentsUseCase listPostCommentsUseCase;
+    /** Use case UC-22: tạo bình luận mới / reply cấp 2 và phát realtime qua WebSocket. */
+    private final CreateCommentUseCase createCommentUseCase;
 
     /**
      * UC-21: Lấy danh sách bình luận 2 cấp đang hiển thị công khai của một bài viết.
@@ -32,5 +45,26 @@ public class CommentController {
                 .map(CommentResponse::from)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok("Comments retrieved", items));
+    }
+
+    /**
+     * UC-22: Tạo bình luận mới (cấp 1) hoặc reply cấp 2.
+     * Lấy authorId trực tiếp từ JWT subject để chống giả mạo người viết.
+     */
+    @PostMapping("/comments")
+    @PreAuthorize("hasAuthority('comment:write')")
+    public ResponseEntity<ApiResponse<CommentResponse>> createComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateCommentRequest request
+    ) {
+        UUID authorId = UUID.fromString(jwt.getSubject());
+        CommentResult result = createCommentUseCase.execute(
+                request.postId(),
+                authorId,
+                request.parentId(),
+                request.content()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("Comment created", CommentResponse.from(result)));
     }
 }
