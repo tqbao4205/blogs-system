@@ -112,3 +112,21 @@ body {
 .ghost-content a:hover {
   color: #1e40af;
 }
+
+.ghost-editor .ProseMirror a.ghost-btn,
+.ghost-content a.ghost-btn {
+  display: inline-block;
+  background: #15171a;
+  color: #ffffff !important;
+  text-decoration: none !important;
+  padding: 0.65rem 1.4rem;
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+.ghost-editor .ProseMirror a.ghost-btn:hover,
+.ghost-content a.ghost-btn:hover {
+  background: #2a2e33;
+}

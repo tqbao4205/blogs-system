@@ -24,6 +24,7 @@ import {
   List,
   ListOrdered,
   Minus,
+  MousePointerClick,
   Plus,
   Quote,
   Redo2,
@@ -62,6 +63,10 @@ export function GhostRichEditor({
   const [imgUrl, setImgUrl] = useState('');
   const [imgAlt, setImgAlt] = useState('');
   const [imgPos, setImgPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
+  const [btnBarOpen, setBtnBarOpen] = useState(false);
+  const [btnLabel, setBtnLabel] = useState('');
+  const [btnUrl, setBtnUrl] = useState('');
+  const [btnPos, setBtnPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
   const uploadAndInsertImage = async (file: File) => {
@@ -181,6 +186,36 @@ export function GhostRichEditor({
     setImgUrl('');
     setImgAlt('');
     setImgBarOpen(false);
+  };
+
+  const openButtonPopover = () => {
+    const sel = { from: editor.state.selection.from, to: editor.state.selection.to };
+    savedSelectionRef.current = sel;
+    try {
+      const coords = editor.view.coordsAtPos(sel.from);
+      setBtnPos({
+        top: Math.min(window.innerHeight - 160, coords.bottom + 8),
+        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
+      });
+    } catch {
+      // keep default position
+    }
+    setLinkBarOpen(false);
+    setImgBarOpen(false);
+    setBtnBarOpen((v) => !v);
+  };
+
+  const insertCtaButton = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = btnLabel.trim() || 'Click here';
+    const rawUrl = btnUrl.trim() || 'https://';
+    const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const chain = editor.chain().focus();
+    if (savedSelectionRef.current) chain.setTextSelection(savedSelectionRef.current);
+    chain.insertContent(`<p><a href="${href}" class="ghost-btn">${label}</a></p>`).run();
+    setBtnLabel('');
+    setBtnUrl('');
+    setBtnBarOpen(false);
   };
 
   const btn = (active: boolean) =>
@@ -327,6 +362,7 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className={btn(editor.isActive('codeBlock'))} title="Code block"><Code className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={handleSetLink} className={btn(editor.isActive('link'))} title="Link"><Link2 className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={openImagePopover} disabled={uploading} className={btn(imgBarOpen)} title="Insert image"><ImagePlus className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={openButtonPopover} className={btn(btnBarOpen)} title="Insert button"><MousePointerClick className="h-3.5 w-3.5" /></button>
 
         <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
 
@@ -426,6 +462,46 @@ export function GhostRichEditor({
               className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
             >
               Insert
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Floating CTA Button popover */}
+      {btnBarOpen && (
+        <form
+          onSubmit={insertCtaButton}
+          style={{ top: btnPos.top, left: btnPos.left }}
+          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
+        >
+          <input
+            type="text"
+            value={btnLabel}
+            onChange={(e) => setBtnLabel(e.target.value)}
+            placeholder="Button text (e.g. Read more)"
+            autoFocus
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <input
+            type="text"
+            value={btnUrl}
+            onChange={(e) => setBtnUrl(e.target.value)}
+            placeholder="https://example.com"
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBtnBarOpen(false)}
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+            >
+              Insert button
             </button>
           </div>
         </form>
