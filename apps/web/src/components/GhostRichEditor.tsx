@@ -183,18 +183,23 @@ export function GhostRichEditor({
     return null;
   }
 
+  const getAnchorTop = (pos: number) => {
+    try {
+      const coords = editor.view.coordsAtPos(pos);
+      const wrapRect = editorWrapRef.current?.getBoundingClientRect();
+      if (wrapRect) {
+        return Math.max(0, coords.bottom - wrapRect.top + 8);
+      }
+    } catch {
+      // ignore transient errors
+    }
+    return 0;
+  };
+
   const openImagePopover = () => {
     const sel = { from: editor.state.selection.from, to: editor.state.selection.to };
     savedSelectionRef.current = sel;
-    try {
-      const coords = editor.view.coordsAtPos(sel.from);
-      setImgPos({
-        top: Math.min(window.innerHeight - 160, coords.bottom + 8),
-        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
-      });
-    } catch {
-      // keep default position
-    }
+    setImgPos({ top: getAnchorTop(sel.from), left: 0 });
     setLinkBarOpen(false);
     setBtnBarOpen(false);
     setImgBarOpen((v) => !v);
@@ -216,15 +221,7 @@ export function GhostRichEditor({
   const openButtonPopover = () => {
     const sel = { from: editor.state.selection.from, to: editor.state.selection.to };
     savedSelectionRef.current = sel;
-    try {
-      const coords = editor.view.coordsAtPos(sel.from);
-      setBtnPos({
-        top: Math.min(window.innerHeight - 160, coords.bottom + 8),
-        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
-      });
-    } catch {
-      // keep default position
-    }
+    setBtnPos({ top: getAnchorTop(sel.from), left: 0 });
     setLinkBarOpen(false);
     setImgBarOpen(false);
     setBtnBarOpen((v) => !v);
@@ -256,15 +253,7 @@ export function GhostRichEditor({
       to: editor.state.selection.to,
     };
     savedSelectionRef.current = sel;
-    try {
-      const coords = editor.view.coordsAtPos(sel.from);
-      setLinkPos({
-        top: Math.min(window.innerHeight - 60, coords.bottom + 8),
-        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
-      });
-    } catch {
-      // keep default position
-    }
+    setLinkPos({ top: getAnchorTop(sel.from), left: 0 });
     const prev = (editor.getAttributes('link').href as string | undefined) ?? '';
     const selectedText = editor.state.doc.textBetween(sel.from, sel.to, ' ');
     setLinkUrl(prev);
@@ -397,140 +386,140 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
       </div>
 
-      {/* Inline link editor (part of the page flow, scrolls naturally) */}
-      {linkBarOpen && (
-        <form
-          onSubmit={applyLink}
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2.5"
-        >
-          <input
-            type="text"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://example.com"
-            autoFocus
-            className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <input
-            type="text"
-            value={linkText}
-            onChange={(e) => setLinkText(e.target.value)}
-            placeholder="Display text (optional)"
-            className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                editor.chain().focus().extendMarkRange('link').unsetLink().run();
-                setLinkBarOpen(false);
-              }}
-              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
-            >
-              Remove
-            </button>
-            <button
-              type="submit"
-              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
-            >
-              Apply
-            </button>
-          </div>
-        </form>
-      )}
+      {/* Body text aligned flush with Post title; inline forms anchor right under the active line */}
+      <div ref={editorWrapRef} className="relative">
+        <EditorContent editor={editor} />
 
-      {/* Inline Image block (part of the page flow) */}
-      {imgBarOpen && (
-        <form
-          onSubmit={insertImageByUrl}
-          className="mb-4 flex flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-3"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setImgBarOpen(false);
-              fileInputRef.current?.click();
-            }}
-            disabled={uploading}
-            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-[#C5D2D9] bg-white text-xs font-semibold text-[#15171A] transition hover:border-[#15171A]"
+        {linkBarOpen && (
+          <form
+            onSubmit={applyLink}
+            style={{ top: linkPos.top }}
+            className="absolute left-0 right-0 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-lg"
           >
-            <ImagePlus className="h-3.5 w-3.5" />
-            {uploading ? 'Uploading...' : 'Upload from computer'}
-          </button>
-          <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
-              value={imgUrl}
-              onChange={(e) => setImgUrl(e.target.value)}
-              placeholder="Or paste image URL (https://...)"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://example.com"
+              autoFocus
               className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
             />
             <input
               type="text"
-              value={imgAlt}
-              onChange={(e) => setImgAlt(e.target.value)}
-              placeholder="Alt text (optional)"
-              className="h-8 w-40 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+              value={linkText}
+              onChange={(e) => setLinkText(e.target.value)}
+              placeholder="Display text (optional)"
+              className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
             />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  editor.chain().focus().extendMarkRange('link').unsetLink().run();
+                  setLinkBarOpen(false);
+                }}
+                className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+              >
+                Remove
+              </button>
+              <button
+                type="submit"
+                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              >
+                Apply
+              </button>
+            </div>
+          </form>
+        )}
+
+        {imgBarOpen && (
+          <form
+            onSubmit={insertImageByUrl}
+            style={{ top: imgPos.top }}
+            className="absolute left-0 right-0 z-30 flex flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-3 shadow-lg"
+          >
             <button
               type="button"
-              onClick={() => setImgBarOpen(false)}
-              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+              onClick={() => {
+                setImgBarOpen(false);
+                fileInputRef.current?.click();
+              }}
+              disabled={uploading}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-[#C5D2D9] bg-[#F9FAFB] text-xs font-semibold text-[#15171A] transition hover:border-[#15171A]"
             >
-              Cancel
+              <ImagePlus className="h-3.5 w-3.5" />
+              {uploading ? 'Uploading...' : 'Upload from computer'}
             </button>
-            <button
-              type="submit"
-              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
-            >
-              Insert
-            </button>
-          </div>
-        </form>
-      )}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={imgUrl}
+                onChange={(e) => setImgUrl(e.target.value)}
+                placeholder="Or paste image URL (https://...)"
+                className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+              />
+              <input
+                type="text"
+                value={imgAlt}
+                onChange={(e) => setImgAlt(e.target.value)}
+                placeholder="Alt text (optional)"
+                className="h-8 w-40 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+              />
+              <button
+                type="button"
+                onClick={() => setImgBarOpen(false)}
+                className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              >
+                Insert
+              </button>
+            </div>
+          </form>
+        )}
 
-      {/* Inline CTA Button block (part of the page flow) */}
-      {btnBarOpen && (
-        <form
-          onSubmit={insertCtaButton}
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2.5"
-        >
-          <input
-            type="text"
-            value={btnLabel}
-            onChange={(e) => setBtnLabel(e.target.value)}
-            placeholder="Button text (e.g. Read more)"
-            autoFocus
-            className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <input
-            type="text"
-            value={btnUrl}
-            onChange={(e) => setBtnUrl(e.target.value)}
-            placeholder="https://example.com"
-            className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
-          />
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setBtnBarOpen(false)}
-              className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
-            >
-              Insert button
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Body text aligned flush with Post title */}
-      <div className="relative">
-        <EditorContent editor={editor} />
+        {btnBarOpen && (
+          <form
+            onSubmit={insertCtaButton}
+            style={{ top: btnPos.top }}
+            className="absolute left-0 right-0 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-lg"
+          >
+            <input
+              type="text"
+              value={btnLabel}
+              onChange={(e) => setBtnLabel(e.target.value)}
+              placeholder="Button text (e.g. Read more)"
+              autoFocus
+              className="h-8 w-44 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            />
+            <input
+              type="text"
+              value={btnUrl}
+              onChange={(e) => setBtnUrl(e.target.value)}
+              placeholder="https://example.com"
+              className="h-8 min-w-[200px] flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setBtnBarOpen(false)}
+                className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+              >
+                Insert button
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
