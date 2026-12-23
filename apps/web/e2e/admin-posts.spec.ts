@@ -24,26 +24,28 @@ test.describe('Admin Posts (Ghost-style UI)', () => {
     await page.getByRole('button', { name: /new post/i }).click();
     await expect(page).toHaveURL(/\/admin\/posts\/new/);
     await page.getByPlaceholder('Post title').fill(title);
-    await page.getByPlaceholder('Begin writing your post...').fill('Hello from Playwright E2E test!');
+    await page.locator('.ProseMirror').click();
+    await page.keyboard.type('Hello from Playwright E2E test!');
     await page.getByRole('button', { name: /^save$/i }).click();
-    await expect(page.getByText('Draft created.')).toBeVisible();
+    await page.waitForURL(/\/admin\/posts\/[0-9a-f-]+$/);
 
     // 4. Edit & Publish
     await page.getByPlaceholder('Post title').fill(updatedTitle);
     await page.getByRole('button', { name: /^publish$/i }).click();
-    await expect(page.getByText('Post published!')).toBeVisible();
+    await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
 
     // 5. Unpublish -> Trash -> Restore -> Hard delete
     await page.getByRole('button', { name: /^unpublish$/i }).click();
-    await expect(page.getByText('Moved back to draft.')).toBeVisible();
+    await expect(page.getByText('DRAFT', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /move to trash/i }).click();
-    await expect(page.getByText('Moved to trash.')).toBeVisible();
+    await expect(page.getByText('TRASHED', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /^restore$/i }).click();
-    await expect(page.getByText('Post restored to draft.')).toBeVisible();
+    await expect(page.getByText('DRAFT', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /move to trash/i }).click();
+    await expect(page.getByText('TRASHED', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /delete permanently/i }).click();
     await expect(page).toHaveURL(/\/admin\/posts$/);
   });
