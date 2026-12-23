@@ -1,13 +1,17 @@
 package com.blogs.engagement.comments.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
+import com.blogs.engagement.comments.application.query.CommentReportResult;
 import com.blogs.engagement.comments.application.query.CommentResult;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.DeleteCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
+import com.blogs.engagement.comments.application.usecase.ReportCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.UpdateCommentUseCase;
+import com.blogs.engagement.comments.interfaces.rest.dto.CommentReportResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CreateCommentRequest;
+import com.blogs.engagement.comments.interfaces.rest.dto.ReportCommentRequest;
 import com.blogs.engagement.comments.interfaces.rest.dto.UpdateCommentRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +48,8 @@ public class CommentController {
     private final UpdateCommentUseCase updateCommentUseCase;
     /** Use case UC-24: xóa mềm bình luận chính chủ và phát realtime qua WebSocket. */
     private final DeleteCommentUseCase deleteCommentUseCase;
+    /** Use case UC-25: báo cáo bình luận vi phạm. */
+    private final ReportCommentUseCase reportCommentUseCase;
 
     /**
      * UC-21: Lấy danh sách bình luận 2 cấp đang hiển thị công khai của một bài viết.
@@ -104,5 +110,21 @@ public class CommentController {
         UUID userId = UUID.fromString(jwt.getSubject());
         deleteCommentUseCase.execute(id, userId);
         return ResponseEntity.ok(ApiResponse.ok("Comment deleted", null));
+    }
+
+    /**
+     * UC-25: Báo cáo bình luận vi phạm gửi Admin kiểm duyệt.
+     */
+    @PostMapping("/comments/{id}/report")
+    @PreAuthorize("hasAuthority('comment:report')")
+    public ResponseEntity<ApiResponse<CommentReportResponse>> reportComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody ReportCommentRequest request
+    ) {
+        UUID reporterId = UUID.fromString(jwt.getSubject());
+        CommentReportResult result = reportCommentUseCase.execute(id, reporterId, request.reason());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("Comment reported", CommentReportResponse.from(result)));
     }
 }
