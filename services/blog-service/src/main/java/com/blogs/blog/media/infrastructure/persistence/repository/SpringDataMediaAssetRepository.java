@@ -39,6 +39,10 @@ public interface SpringDataMediaAssetRepository extends JpaRepository<MediaAsset
                   WHERE pg.cover_image_url = m.url
                      OR pg.content_html LIKE CONCAT('%', m.url, '%')
               )
+              AND NOT EXISTS (
+                  SELECT 1 FROM post_revisions r
+                  WHERE r.content_markdown LIKE CONCAT('%', m.url, '%')
+              )
             """, nativeQuery = true)
     List<MediaAssetJpaEntity> findOrphanAssets(@Param("cutoff") java.time.Instant cutoff);
 }
