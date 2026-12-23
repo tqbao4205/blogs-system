@@ -35,6 +35,7 @@ import { uploadMedia } from '../lib/postApi';
 
 interface GhostRichEditorProps {
   content: string;
+  postId?: string | null;
   onChange: (html: string, plainText: string) => void;
   onError?: (message: string) => void;
   onSuccess?: (message: string) => void;
@@ -42,6 +43,7 @@ interface GhostRichEditorProps {
 
 export function GhostRichEditor({
   content,
+  postId,
   onChange,
   onError,
   onSuccess,
@@ -57,7 +59,7 @@ export function GhostRichEditor({
     setUploading(true);
     setPlusMenuOpen(false);
     try {
-      const uploaded = await uploadMedia(file, file.name);
+      const uploaded = await uploadMedia(file, file.name, postId);
       editor?.chain().focus().setImage({ src: uploaded.url, alt: file.name }).run();
       onSuccess?.('Image uploaded and inserted.');
     } catch {

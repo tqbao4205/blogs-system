@@ -464,6 +464,7 @@ export function AdminPostEditorPage() {
             {/* Real TipTap WYSIWYG rich editor with inline image rendering */}
             <GhostRichEditor
               content={contentHtml}
+              postId={postId}
               onChange={(html, plainText) => {
                 setContentHtml(html);
                 setMarkdown(plainText);
