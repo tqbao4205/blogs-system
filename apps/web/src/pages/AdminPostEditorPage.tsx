@@ -86,6 +86,7 @@ export function AdminPostEditorPage() {
 
   const [allTags, setAllTags] = useState<TagItem[]>([]);
   const [revisions, setRevisions] = useState<PostRevisionItem[]>([]);
+  const [previewRevision, setPreviewRevision] = useState<PostRevisionItem | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsTab, setSettingsTab] = useState<'general' | 'seo' | 'history'>('general');
   const [loading, setLoading] = useState(!isNew);
@@ -773,7 +774,8 @@ export function AdminPostEditorPage() {
                       {revisions.map((rev) => (
                         <div
                           key={rev.id}
-                          className="flex items-center justify-between rounded-md border border-[#E5EFF5] bg-white px-3 py-2.5 text-xs"
+                          onClick={() => setPreviewRevision(rev)}
+                          className="flex cursor-pointer items-center justify-between rounded-md border border-[#E5EFF5] bg-white px-3 py-2.5 text-xs transition hover:border-[#15171A]"
                         >
                           <div className="min-w-0">
                             <div className="font-semibold text-[#15171A]">Revision #{rev.revisionNumber}</div>
@@ -783,7 +785,8 @@ export function AdminPostEditorPage() {
                           </div>
                           <button
                             type="button"
-                            onClick={async () => {
+                            onClick={async (e) => {
+                              e.stopPropagation();
                               const restored = await restorePostRevision(
                                 postId,
                                 rev.id,
@@ -877,6 +880,72 @@ export function AdminPostEditorPage() {
                 dangerouslySetInnerHTML={{ __html: contentHtml }}
               />
             </article>
+          </div>
+        </div>
+      )}
+
+      {/* Revision Preview modal */}
+      {previewRevision && postId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5EFF5] px-6 py-4">
+              <div>
+                <h3 className="text-sm font-bold text-[#15171A]">
+                  Revision #{previewRevision.revisionNumber}
+                </h3>
+                <p className="text-xs text-[#7C8B9A]">
+                  Saved {new Date(previewRevision.createdAt).toLocaleString()}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const rev = previewRevision;
+                    setPreviewRevision(null);
+                    const restored = await restorePostRevision(
+                      postId,
+                      rev.id,
+                      rev.contentMarkdown.includes('<')
+                        ? rev.contentMarkdown
+                        : `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
+                    );
+                    setTitle(restored.title);
+                    setExcerpt(restored.excerpt ?? '');
+                    setMarkdown(restored.contentMarkdown);
+                    setContentHtml(restored.contentHtml);
+                    setRevisions(await fetchPostRevisions(postId));
+                    setToast({ tone: 'success', message: `Restored revision #${rev.revisionNumber}.` });
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#15171A] px-3.5 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Restore this revision
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewRevision(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-[#626D79] hover:bg-[#F2F4F7]"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <h1 className="text-2xl font-bold text-[#15171A]">{previewRevision.title}</h1>
+              {previewRevision.excerpt && (
+                <p className="mt-2 text-sm text-[#54666D]">{previewRevision.excerpt}</p>
+              )}
+              <div
+                className="ghost-content mt-6"
+                dangerouslySetInnerHTML={{
+                  __html: previewRevision.contentMarkdown.includes('<')
+                    ? previewRevision.contentMarkdown
+                    : `<p>${renderSimpleMarkdown(previewRevision.contentMarkdown)}</p>`,
+                }}
+              />
+            </div>
           </div>
         </div>
       )}
