@@ -108,15 +108,26 @@ export function GhostRichEditor({
       updatePlusPosition(e);
     },
     editorProps: {
-      handlePaste: (_view, event) => {
+      handlePaste: (view, event) => {
         const items = Array.from(event.clipboardData?.items ?? []);
         const imageItem = items.find((item) => item.type.startsWith('image/'));
-        if (!imageItem) return false;
-        const file = imageItem.getAsFile();
-        if (!file) return false;
-        event.preventDefault();
-        void uploadAndInsertImage(file);
-        return true;
+        if (imageItem) {
+          const file = imageItem.getAsFile();
+          if (file) {
+            event.preventDefault();
+            void uploadAndInsertImage(file);
+            return true;
+          }
+        }
+        // Smart paste: pasting a URL over selected text turns it into a link instantly
+        const pastedText = event.clipboardData?.getData('text/plain')?.trim() ?? '';
+        const { from, to } = view.state.selection;
+        if (from !== to && /^https?:\/\/\S+$/i.test(pastedText)) {
+          event.preventDefault();
+          editor?.chain().focus().extendMarkRange('link').setLink({ href: pastedText }).run();
+          return true;
+        }
+        return false;
       },
       handleDrop: (_view, event) => {
         const file = Array.from(event.dataTransfer?.files ?? []).find((f) =>
@@ -155,6 +166,19 @@ export function GhostRichEditor({
     }
   }, [content, editor]);
 
+  // Close any floating popover with Escape key
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLinkBarOpen(false);
+        setImgBarOpen(false);
+        setBtnBarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   if (!editor) {
     return null;
   }
@@ -172,6 +196,7 @@ export function GhostRichEditor({
       // keep default position
     }
     setLinkBarOpen(false);
+    setBtnBarOpen(false);
     setImgBarOpen((v) => !v);
   };
 
@@ -244,6 +269,8 @@ export function GhostRichEditor({
     const selectedText = editor.state.doc.textBetween(sel.from, sel.to, ' ');
     setLinkUrl(prev);
     setLinkText(selectedText);
+    setImgBarOpen(false);
+    setBtnBarOpen(false);
     setLinkBarOpen((v) => !v);
   };
 
