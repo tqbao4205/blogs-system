@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Camera } from 'lucide-react';
 import { api, ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -108,16 +109,32 @@ export function AccountPage() {
     `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=15171a&color=fff&size=160`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-12">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Account settings</h1>
-          <p className="text-sm text-ghost-muted">{profile.email}</p>
+    <div className="min-h-screen bg-[#F9FAFB]">
+      <header className="sticky top-0 z-20 border-b border-[#E5EFF5] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#54666D] transition hover:text-[#15171A]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to home
+          </Link>
+          <Link to="/" className="text-base font-bold tracking-tight text-[#15171A]">
+            Blogs System
+          </Link>
         </div>
-        <Badge tone={profile.emailVerified ? 'success' : 'danger'}>
-          {profile.emailVerified ? 'Verified' : 'Unverified'}
-        </Badge>
-      </div>
+      </header>
+
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[#15171A]">Account settings</h1>
+            <p className="text-sm text-ghost-muted">{profile.email}</p>
+          </div>
+          <Badge tone={profile.emailVerified ? 'success' : 'danger'}>
+            {profile.emailVerified ? 'Verified' : 'Unverified'}
+          </Badge>
+        </div>
 
       {!profile.emailVerified && (
         <Card className="flex items-center justify-between border-amber-200 bg-amber-50">
@@ -202,6 +219,7 @@ export function AccountPage() {
           <Button variant="danger" onClick={() => handleLogout(true)}>Sign out all</Button>
         </div>
       </Card>
+      </div>
     </div>
   );
 }
