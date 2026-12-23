@@ -54,8 +54,6 @@ public class PostRevisionUseCase {
         post.restoreRevisionContent(revision.title(), revision.excerpt(), revision.contentMarkdown(), renderedHtml, now);
 
         Post saved = postRepository.save(post);
-        int nextRev = postRevisionRepository.findMaxRevisionNumber(postId) + 1;
-        postRevisionRepository.save(PostRevision.snapshot(saved, editorId, nextRev, now));
 
         safeCacheService.evict(UpdatePostUseCase.PUBLIC_POSTS_HOME_CACHE_KEY);
         safeCacheService.evict(UpdatePostUseCase.PUBLIC_POST_SLUG_CACHE_PREFIX + saved.getSlug());

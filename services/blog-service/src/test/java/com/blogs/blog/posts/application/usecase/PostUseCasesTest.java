@@ -165,7 +165,6 @@ class PostUseCasesTest {
         when(postRevisionRepository.findByIdAndPostId(rev.id(), post.getId())).thenReturn(Optional.of(rev));
         when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
         when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(postRevisionRepository.findMaxRevisionNumber(post.getId())).thenReturn(1);
 
         List<PostRevisionResult> revs = postRevisionUseCase.listRevisions(post.getId());
         assertThat(revs).hasSize(1);
