@@ -17,4 +17,17 @@ public interface SpringDataPostRevisionRepository extends JpaRepository<PostRevi
 
     @Query("SELECT COALESCE(MAX(r.revisionNumber), 0) FROM PostRevisionJpaEntity r WHERE r.postId = :postId")
     int findMaxRevisionNumber(@Param("postId") UUID postId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            DELETE FROM post_revisions
+            WHERE post_id = :postId
+              AND id NOT IN (
+                  SELECT id FROM post_revisions
+                  WHERE post_id = :postId
+                  ORDER BY revision_number DESC
+                  LIMIT :keepLatest
+              )
+            """, nativeQuery = true)
+    void pruneOldRevisions(@Param("postId") UUID postId, @Param("keepLatest") int keepLatest);
 }

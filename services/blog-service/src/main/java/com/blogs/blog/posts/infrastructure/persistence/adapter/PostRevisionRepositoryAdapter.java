@@ -46,4 +46,11 @@ public class PostRevisionRepositoryAdapter implements PostRevisionRepository {
     public int findMaxRevisionNumber(UUID postId) {
         return springDataPostRevisionRepository.findMaxRevisionNumber(postId);
     }
+
+    @Override
+    public void pruneOldRevisions(UUID postId, int keepLatest) {
+        if (keepLatest > 0) {
+            springDataPostRevisionRepository.pruneOldRevisions(postId, keepLatest);
+        }
+    }
 }

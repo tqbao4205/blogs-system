@@ -49,6 +49,8 @@ spring:
       retries: 3
 
 app:
+  posts:
+    max-revisions: ${MAX_POST_REVISIONS:10}
   outbox:
     topic: ${KAFKA_BLOG_EVENTS_TOPIC:blog.post-events}
     relay-fixed-delay-ms: 3000

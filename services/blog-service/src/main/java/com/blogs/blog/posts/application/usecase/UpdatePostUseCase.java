@@ -10,6 +10,7 @@ import com.blogs.blog.posts.domain.repository.PostRepository;
 import com.blogs.blog.posts.domain.repository.PostRevisionRepository;
 import com.blogs.common.redis.SafeCacheService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +18,7 @@ import java.time.Instant;
 
 /**
  * UC-32: Cập nhật nội dung bài viết, tự động tạo Revision snapshot mới (UC-38),
- * và xóa cache chi tiết bài viết (cả slug cũ lẫn mới).
+ * tự cắt giữ tối đa maxRevisions bản gần nhất, và xóa cache chi tiết bài viết.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +30,9 @@ public class UpdatePostUseCase {
     private final PostRepository postRepository;
     private final PostRevisionRepository postRevisionRepository;
     private final SafeCacheService safeCacheService;
+
+    @Value("${app.posts.max-revisions:10}")
+    private int maxRevisions = 10;
 
     @Transactional
     public PostDetailResult execute(UpdatePostCommand command) {
@@ -60,6 +64,7 @@ public class UpdatePostUseCase {
         Post saved = postRepository.save(post);
         int nextRevision = postRevisionRepository.findMaxRevisionNumber(saved.getId()) + 1;
         postRevisionRepository.save(PostRevision.snapshot(saved, command.editorId(), nextRevision, now));
+        postRevisionRepository.pruneOldRevisions(saved.getId(), maxRevisions);
 
         safeCacheService.evict(PUBLIC_POSTS_HOME_CACHE_KEY);
         safeCacheService.evict(PUBLIC_POST_SLUG_CACHE_PREFIX + oldSlug);

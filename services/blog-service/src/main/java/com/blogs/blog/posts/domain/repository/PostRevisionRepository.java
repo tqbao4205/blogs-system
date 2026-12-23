@@ -24,4 +24,10 @@ public interface PostRevisionRepository {
      * Lấy số thứ tự phiên bản lớn nhất hiện có của bài viết (để tăng +1 khi tạo snapshot mới).
      */
     int findMaxRevisionNumber(UUID postId);
+
+    /**
+     * Giữ tối đa keepLatest revision mới nhất của bài viết và xóa các bản cũ hơn.
+     */
+    default void pruneOldRevisions(UUID postId, int keepLatest) {
+    }
 }
