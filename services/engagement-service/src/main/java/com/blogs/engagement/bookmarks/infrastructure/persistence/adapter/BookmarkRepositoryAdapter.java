@@ -8,6 +8,7 @@ import com.blogs.engagement.bookmarks.infrastructure.persistence.repository.Spri
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,5 +33,23 @@ public class BookmarkRepositoryAdapter implements BookmarkRepository {
         );
         BookmarkJpaEntity saved = springDataRepository.save(entity);
         return Bookmark.reconstitute(saved.getUserId(), saved.getPostId(), saved.getCreatedAt());
+    }
+
+    /**
+     * Lấy toàn bộ bookmark của người dùng từ DB và tái tạo thành domain model Bookmark.
+     */
+    @Override
+    public List<Bookmark> findAllByUserId(UUID userId) {
+        return springDataRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(e -> Bookmark.reconstitute(e.getUserId(), e.getPostId(), e.getCreatedAt()))
+                .toList();
+    }
+
+    /**
+     * Xóa bản ghi bookmark theo khóa chính tổ hợp (userId, postId).
+     */
+    @Override
+    public void deleteByUserIdAndPostId(UUID userId, UUID postId) {
+        springDataRepository.deleteById(new BookmarkId(userId, postId));
     }
 }
