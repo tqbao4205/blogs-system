@@ -23,7 +23,7 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
         MediaAssetJpaEntity entity = new MediaAssetJpaEntity(
                 asset.getId(),
                 asset.getUploaderId(),
-                null,
+                asset.getPostId(),
                 asset.getFileName(),
                 asset.getObjectKey(),
                 asset.getUrl(),
@@ -53,18 +53,11 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
                 .toList();
     }
 
-    @Override
-    public void attachToPost(UUID mediaId, UUID postId) {
-        repository.findById(mediaId).ifPresent(entity -> {
-            entity.setPostId(postId);
-            repository.save(entity);
-        });
-    }
-
     private MediaAsset toDomain(MediaAssetJpaEntity e) {
         return new MediaAsset(
                 e.getId(),
                 e.getUploaderId(),
+                e.getPostId(),
                 e.getFileName(),
                 e.getObjectKey(),
                 e.getUrl(),

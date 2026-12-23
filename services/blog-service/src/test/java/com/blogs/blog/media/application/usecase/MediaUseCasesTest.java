@@ -49,7 +49,7 @@ class MediaUseCasesTest {
         MediaAssetResult uploaded = uploadMediaUseCase.execute(uploaderId, "test.png", "image/png", bytes, "alt");
         assertThat(uploaded.url()).contains("test.png");
 
-        MediaAsset asset = new MediaAsset(uploaded.id(), uploaderId, "test.png", "media/2026/12/test.png", uploaded.url(), "image/png", 4, "alt", Instant.now());
+        MediaAsset asset = new MediaAsset(uploaded.id(), uploaderId, null, "test.png", "media/2026/12/test.png", uploaded.url(), "image/png", 4, "alt", Instant.now());
         when(mediaAssetRepository.findAll("te", 1, 100)).thenReturn(List.of(asset));
         assertThat(listMediaUseCase.execute(" te ", 0, 200)).hasSize(1);
 

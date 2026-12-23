@@ -5,6 +5,7 @@ import com.blogs.blog.media.application.query.MediaAssetResult;
 import com.blogs.blog.media.domain.model.MediaAsset;
 import com.blogs.blog.media.domain.repository.MediaAssetRepository;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +46,21 @@ public class UploadMediaUseCase {
             String altText
     ) {
         long sizeBytes = data == null ? 0 : data.length;
+        String safeContentType = getSafeContentType(contentType, sizeBytes);
+
+        Instant now = Instant.now();
+        ZonedDateTime utc = now.atZone(ZoneOffset.UTC);
+        String ext = extensionFor(safeContentType);
+        String objectKey = String.format("media/%04d/%02d/%s.%s", utc.getYear(), utc.getMonthValue(), UUID.randomUUID(), ext);
+
+        String url = mediaStoragePort.upload(objectKey, data, safeContentType);
+        MediaAsset asset = MediaAsset.create(uploaderId, postId, originalFileName, objectKey, url, safeContentType, sizeBytes, altText, now);
+        MediaAsset saved = mediaAssetRepository.save(asset);
+        return MediaAssetResult.from(saved);
+    }
+
+    @NotNull
+    private static String getSafeContentType(String contentType, long sizeBytes) {
         String safeContentType = contentType == null ? "" : contentType.toLowerCase();
 
         // Validate trước khi upload để tránh tạo file rác trên MinIO.
@@ -54,19 +70,7 @@ public class UploadMediaUseCase {
         if (!MediaAsset.ALLOWED_CONTENT_TYPES.contains(safeContentType)) {
             throw new IllegalArgumentException("Unsupported image format. Allowed: JPEG, PNG, WebP, GIF, AVIF");
         }
-
-        Instant now = Instant.now();
-        ZonedDateTime utc = now.atZone(ZoneOffset.UTC);
-        String ext = extensionFor(safeContentType);
-        String objectKey = String.format("media/%04d/%02d/%s.%s", utc.getYear(), utc.getMonthValue(), UUID.randomUUID(), ext);
-
-        String url = mediaStoragePort.upload(objectKey, data, safeContentType);
-        MediaAsset asset = MediaAsset.create(uploaderId, originalFileName, objectKey, url, safeContentType, sizeBytes, altText, now);
-        MediaAsset saved = mediaAssetRepository.save(asset);
-        if (postId != null) {
-            mediaAssetRepository.attachToPost(saved.getId(), postId);
-        }
-        return MediaAssetResult.from(saved);
+        return safeContentType;
     }
 
     private String extensionFor(String contentType) {

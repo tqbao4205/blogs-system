@@ -17,6 +17,7 @@ public class MediaAsset {
 
     private final UUID id;            // Khóa chính định danh file media
     private final UUID uploaderId;    // ID người tải file lên
+    private final UUID postId;        // ID bài viết sở hữu (nullable khi upload trên bài nháp chưa Save)
     private final String fileName;    // Tên file gốc khi người dùng upload
     private final String objectKey;   // Key duy nhất trong bucket MinIO (VD: media/2026/12/uuid.png)
     private final String url;         // URL công khai để frontend hiển thị ảnh
@@ -28,6 +29,7 @@ public class MediaAsset {
     public MediaAsset(
             UUID id,
             UUID uploaderId,
+            UUID postId,
             String fileName,
             String objectKey,
             String url,
@@ -38,6 +40,7 @@ public class MediaAsset {
     ) {
         this.id = id;
         this.uploaderId = uploaderId;
+        this.postId = postId;
         this.fileName = fileName;
         this.objectKey = objectKey;
         this.url = url;
@@ -57,6 +60,20 @@ public class MediaAsset {
             String altText,
             Instant now
     ) {
+        return create(uploaderId, null, fileName, objectKey, url, contentType, sizeBytes, altText, now);
+    }
+
+    public static MediaAsset create(
+            UUID uploaderId,
+            UUID postId,
+            String fileName,
+            String objectKey,
+            String url,
+            String contentType,
+            long sizeBytes,
+            String altText,
+            Instant now
+    ) {
         if (sizeBytes <= 0 || sizeBytes > MAX_FILE_SIZE_BYTES) {
             throw new IllegalArgumentException("File size must be between 1 byte and 5MB");
         }
@@ -65,11 +82,12 @@ public class MediaAsset {
         }
         String safeFileName = (fileName == null || fileName.isBlank()) ? "image" : fileName.trim();
         String safeAlt = (altText == null || altText.isBlank()) ? null : altText.trim();
-        return new MediaAsset(UUID.randomUUID(), uploaderId, safeFileName, objectKey, url, contentType, sizeBytes, safeAlt, now);
+        return new MediaAsset(UUID.randomUUID(), uploaderId, postId, safeFileName, objectKey, url, contentType, sizeBytes, safeAlt, now);
     }
 
     public UUID getId() { return id; }
     public UUID getUploaderId() { return uploaderId; }
+    public UUID getPostId() { return postId; }
     public String getFileName() { return fileName; }
     public String getObjectKey() { return objectKey; }
     public String getUrl() { return url; }
