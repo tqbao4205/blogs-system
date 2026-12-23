@@ -56,6 +56,7 @@ export function GhostRichEditor({
   const [showPlus, setShowPlus] = useState(true);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
   const [linkPos, setLinkPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
@@ -172,13 +173,16 @@ export function GhostRichEditor({
       // keep default position
     }
     const prev = (editor.getAttributes('link').href as string | undefined) ?? '';
+    const selectedText = editor.state.doc.textBetween(sel.from, sel.to, ' ');
     setLinkUrl(prev);
+    setLinkText(selectedText);
     setLinkBarOpen((v) => !v);
   };
 
   const applyLink = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = linkUrl.trim();
+    const label = linkText.trim() || trimmed;
     const sel = savedSelectionRef.current;
     if (!trimmed) {
       const chain = editor.chain().focus();
@@ -190,12 +194,13 @@ export function GhostRichEditor({
     const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     const chain = editor.chain().focus();
     if (sel) chain.setTextSelection(sel);
-    if (!sel || sel.from === sel.to) {
-      chain.insertContent(`<a href="${href}">${trimmed}</a>`).run();
+    if (!sel || sel.from === sel.to || linkText.trim()) {
+      chain.insertContent(`<a href="${href}">${label}</a>`).run();
     } else {
       chain.extendMarkRange('link').setLink({ href }).run();
     }
     setLinkUrl('');
+    setLinkText('');
     setLinkBarOpen(false);
   };
 
@@ -301,7 +306,7 @@ export function GhostRichEditor({
         <form
           onSubmit={applyLink}
           style={{ top: linkPos.top, left: linkPos.left }}
-          className="fixed z-40 flex w-80 items-center gap-1.5 rounded-lg border border-[#E5EFF5] bg-white p-2 shadow-xl"
+          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
         >
           <input
             type="text"
@@ -309,24 +314,33 @@ export function GhostRichEditor({
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="https://example.com"
             autoFocus
-            className="h-8 flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
           />
-          <button
-            type="submit"
-            className="h-8 rounded-md bg-[#15171A] px-2.5 text-xs font-semibold text-white hover:bg-[#2A2E33]"
-          >
-            Apply
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              editor.chain().focus().extendMarkRange('link').unsetLink().run();
-              setLinkBarOpen(false);
-            }}
-            className="h-8 rounded-md px-2 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
-          >
-            Remove
-          </button>
+          <input
+            type="text"
+            value={linkText}
+            onChange={(e) => setLinkText(e.target.value)}
+            placeholder="Display text (optional, e.g. Admin App)"
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                editor.chain().focus().extendMarkRange('link').unsetLink().run();
+                setLinkBarOpen(false);
+              }}
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+            >
+              Remove
+            </button>
+            <button
+              type="submit"
+              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+            >
+              Apply
+            </button>
+          </div>
         </form>
       )}
 
