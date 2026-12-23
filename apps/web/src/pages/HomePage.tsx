@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, Search, User } from 'lucide-react';
+import { Check, ChevronDown, LogOut, Search, User } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { PostSummary } from '../lib/postApi';
@@ -13,6 +13,18 @@ export function HomePage() {
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [tags, setTags] = useState<{ id: string; name: string; slug: string; postCount: number }[]>([]);
   const [selectedTag, setSelectedTag] = useState<string>('');
+  const [topicMenuOpen, setTopicMenuOpen] = useState(false);
+  const topicMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (topicMenuRef.current && !topicMenuRef.current.contains(e.target as Node)) {
+        setTopicMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -279,7 +291,7 @@ export function HomePage() {
               </div>
             )}
 
-            {/* Scalable topic filter dropdown (works cleanly even with 100+ tags) */}
+            {/* Custom Ghost-style topic filter dropdown */}
             {tags.length > 0 && !query.trim() && (
               <div className="mb-8 flex items-center justify-between gap-4 border-b border-[#EEF2F6] pb-4">
                 <span className="text-sm font-semibold text-[#15171A]">
@@ -287,19 +299,70 @@ export function HomePage() {
                     ? tags.find((t) => t.slug === selectedTag)?.name || 'Filtered posts'
                     : 'Latest stories'}
                 </span>
-                <select
-                  value={selectedTag}
-                  onChange={(e) => setSelectedTag(e.target.value)}
-                  aria-label="Filter by tag"
-                  className="h-9 rounded-full border border-[#DDE1E5] bg-white px-4 text-xs font-medium text-[#15171A] outline-none transition hover:border-[#15171A] focus:border-[#15171A]"
-                >
-                  <option value="">All topics</option>
-                  {tags.map((tag) => (
-                    <option key={tag.id} value={tag.slug}>
-                      {tag.name} ({tag.postCount})
-                    </option>
-                  ))}
-                </select>
+                <div ref={topicMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setTopicMenuOpen((v) => !v)}
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-[#DDE1E5] bg-white px-4 text-xs font-semibold text-[#15171A] shadow-sm transition hover:border-[#15171A]"
+                    aria-label="Filter by tag"
+                  >
+                    <span>
+                      {selectedTag
+                        ? tags.find((t) => t.slug === selectedTag)?.name ?? 'All topics'
+                        : 'All topics'}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#626D79] transition-transform duration-200 ${
+                        topicMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {topicMenuOpen && (
+                    <div className="absolute right-0 top-full z-30 mt-2 max-h-72 w-56 overflow-y-auto rounded-xl border border-[#E5EFF5] bg-white p-1.5 shadow-xl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTag('');
+                          setTopicMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                          selectedTag === ''
+                            ? 'bg-[#F2F4F7] font-semibold text-[#15171A]'
+                            : 'text-[#54666D] hover:bg-[#F9FAFB] hover:text-[#15171A]'
+                        }`}
+                      >
+                        <span>All topics</span>
+                        {selectedTag === '' && <Check className="h-3.5 w-3.5 text-[#30CF43]" />}
+                      </button>
+                      <div className="my-1 h-px bg-[#EEF2F6]" />
+                      {tags.map((tag) => {
+                        const active = selectedTag === tag.slug;
+                        return (
+                          <button
+                            key={tag.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedTag(tag.slug);
+                              setTopicMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                              active
+                                ? 'bg-[#F2F4F7] font-semibold text-[#15171A]'
+                                : 'font-medium text-[#54666D] hover:bg-[#F9FAFB] hover:text-[#15171A]'
+                            }`}
+                          >
+                            <span className="truncate">{tag.name}</span>
+                            <span className="ml-2 flex shrink-0 items-center gap-1.5 text-[11px] text-[#7C8B9A]">
+                              {tag.postCount}
+                              {active && <Check className="h-3.5 w-3.5 text-[#30CF43]" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
