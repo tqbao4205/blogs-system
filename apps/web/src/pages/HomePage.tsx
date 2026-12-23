@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import type { PostSummary } from '../lib/postApi';
 
 export function HomePage() {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [navPages, setNavPages] = useState<{ slug: string; title: string }[]>([]);
   const [query, setQuery] = useState('');
@@ -76,18 +78,39 @@ export function HomePage() {
                 className="h-9 w-52 rounded-full border border-[#E5EFF5] bg-[#F9FAFB] pl-8 pr-3 text-sm outline-none transition focus:border-[#15171A] focus:bg-white"
               />
             </div>
-            <Link
-              to="/auth/login"
-              className="whitespace-nowrap px-2 text-sm font-medium text-[#54666D] transition hover:text-[#15171A]"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/admin/posts"
-              className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
-            >
-              Write
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  to="/account"
+                  className="whitespace-nowrap rounded-full border border-[#DDE1E5] px-3.5 py-1.5 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7]"
+                >
+                  {user.displayName || 'Account'}
+                </Link>
+                {user.role === 'ADMIN' && (
+                  <Link
+                    to="/admin/posts"
+                    className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
+                  >
+                    Write
+                  </Link>
+                )}
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/auth/login"
+                  className="whitespace-nowrap px-2 text-sm font-medium text-[#54666D] transition hover:text-[#15171A]"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/admin/posts"
+                  className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
+                >
+                  Write
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
