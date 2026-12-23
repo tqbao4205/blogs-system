@@ -94,6 +94,7 @@ export function AdminPostEditorPage() {
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const lastSavedSnapshotRef = useRef<string>('');
 
   const loadData = useCallback(async () => {
     try {
@@ -116,6 +117,18 @@ export function AdminPostEditorPage() {
         setMetaDescription(post.metaDescription ?? '');
         setSelectedTagIds(post.tagIds ?? []);
         setRevisions(revs);
+        lastSavedSnapshotRef.current = JSON.stringify({
+          title: post.title.trim() || 'Untitled',
+          slug: post.slug.trim() || undefined,
+          excerpt: (post.excerpt ?? '').trim() || undefined,
+          contentMarkdown: post.contentMarkdown ?? '',
+          contentHtml: post.contentHtml || `<p>${renderSimpleMarkdown(post.contentMarkdown ?? '')}</p>`,
+          coverImageUrl: (post.coverImageUrl ?? '').trim() || undefined,
+          featured: post.featured,
+          metaTitle: (post.metaTitle ?? '').trim() || undefined,
+          metaDescription: (post.metaDescription ?? '').trim() || undefined,
+          tagIds: post.tagIds ?? [],
+        });
       }
     } catch {
       setToast({ tone: 'danger', message: 'Failed to load post data.' });
@@ -261,13 +274,17 @@ export function AdminPostEditorPage() {
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
-  // Debounced autosave (2.5s after stopping typing) for existing non-trashed posts
+  // Debounced autosave (2.5s after stopping typing) ONLY when content actually changed
   useEffect(() => {
     if (!postId || status === 'TRASHED' || loading || !title.trim()) return;
+    const snapshot = JSON.stringify(buildPayload());
+    if (snapshot === lastSavedSnapshotRef.current) return;
+
     const timer = setTimeout(async () => {
       setAutosaveStatus('saving');
       try {
         await updatePost(postId, buildPayload());
+        lastSavedSnapshotRef.current = snapshot;
         setAutosaveStatus('saved');
       } catch {
         setAutosaveStatus('idle');
