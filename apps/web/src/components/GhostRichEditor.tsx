@@ -58,6 +58,10 @@ export function GhostRichEditor({
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const [linkPos, setLinkPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
+  const [imgBarOpen, setImgBarOpen] = useState(false);
+  const [imgUrl, setImgUrl] = useState('');
+  const [imgAlt, setImgAlt] = useState('');
+  const [imgPos, setImgPos] = useState<{ top: number; left: number }>({ top: 120, left: 120 });
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
   const uploadAndInsertImage = async (file: File) => {
@@ -149,6 +153,35 @@ export function GhostRichEditor({
   if (!editor) {
     return null;
   }
+
+  const openImagePopover = () => {
+    const sel = { from: editor.state.selection.from, to: editor.state.selection.to };
+    savedSelectionRef.current = sel;
+    try {
+      const coords = editor.view.coordsAtPos(sel.from);
+      setImgPos({
+        top: Math.min(window.innerHeight - 160, coords.bottom + 8),
+        left: Math.min(window.innerWidth - 340, Math.max(16, coords.left)),
+      });
+    } catch {
+      // keep default position
+    }
+    setLinkBarOpen(false);
+    setImgBarOpen((v) => !v);
+  };
+
+  const insertImageByUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = imgUrl.trim();
+    if (!trimmed) return;
+    const src = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const chain = editor.chain().focus();
+    if (savedSelectionRef.current) chain.setTextSelection(savedSelectionRef.current);
+    chain.setImage({ src, alt: imgAlt.trim() || 'Image' }).run();
+    setImgUrl('');
+    setImgAlt('');
+    setImgBarOpen(false);
+  };
 
   const btn = (active: boolean) =>
     `flex h-7 w-7 items-center justify-center rounded transition ${
@@ -293,7 +326,7 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btn(editor.isActive('blockquote'))} title="Quote"><Quote className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className={btn(editor.isActive('codeBlock'))} title="Code block"><Code className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={handleSetLink} className={btn(editor.isActive('link'))} title="Link"><Link2 className="h-3.5 w-3.5" /></button>
-        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} className={btn(false)} title="Insert image"><ImagePlus className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={openImagePopover} disabled={uploading} className={btn(imgBarOpen)} title="Insert image"><ImagePlus className="h-3.5 w-3.5" /></button>
 
         <div className="mx-1 h-4 w-px bg-[#E5EFF5]" />
 
@@ -339,6 +372,60 @@ export function GhostRichEditor({
               className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
             >
               Apply
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Floating Image popover (Upload from computer OR paste URL + Alt text) */}
+      {imgBarOpen && (
+        <form
+          onSubmit={insertImageByUrl}
+          style={{ top: imgPos.top, left: imgPos.left }}
+          className="fixed z-40 flex w-80 flex-col gap-2 rounded-lg border border-[#E5EFF5] bg-white p-2.5 shadow-xl"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setImgBarOpen(false);
+              fileInputRef.current?.click();
+            }}
+            disabled={uploading}
+            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-[#C5D2D9] bg-[#F9FAFB] text-xs font-semibold text-[#15171A] transition hover:border-[#15171A] hover:bg-[#F2F4F7]"
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            {uploading ? 'Uploading...' : 'Upload from computer'}
+          </button>
+          <div className="text-center text-[10px] font-medium uppercase tracking-wider text-[#9CA3AF]">
+            or paste URL
+          </div>
+          <input
+            type="text"
+            value={imgUrl}
+            onChange={(e) => setImgUrl(e.target.value)}
+            placeholder="https://example.com/photo.jpg"
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <input
+            type="text"
+            value={imgAlt}
+            onChange={(e) => setImgAlt(e.target.value)}
+            placeholder="Alt text (optional)"
+            className="h-8 w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setImgBarOpen(false)}
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="h-7 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+            >
+              Insert
             </button>
           </div>
         </form>
