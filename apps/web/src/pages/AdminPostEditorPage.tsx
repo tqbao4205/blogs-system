@@ -465,9 +465,9 @@ export function AdminPostEditorPage() {
             <GhostRichEditor
               content={contentHtml}
               postId={postId}
-              onChange={(html, plainText) => {
+              onChange={(html) => {
                 setContentHtml(html);
-                setMarkdown(plainText);
+                setMarkdown(html);
               }}
               onError={(msg) => setToast({ tone: 'danger', message: msg })}
               onSuccess={(msg) => setToast({ tone: 'success', message: msg })}
@@ -617,11 +617,12 @@ export function AdminPostEditorPage() {
                             const restored = await restorePostRevision(
                               postId,
                               rev.id,
-                              `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
+                              rev.contentMarkdown.includes('<') ? rev.contentMarkdown : `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
                             );
                             setTitle(restored.title);
                             setExcerpt(restored.excerpt ?? '');
                             setMarkdown(restored.contentMarkdown);
+                            setContentHtml(restored.contentHtml);
                             setRevisions(await fetchPostRevisions(postId));
                             setToast({ tone: 'success', message: `Restored revision #${rev.revisionNumber}.` });
                           }}
