@@ -469,8 +469,8 @@ export function AdminPostEditorPage() {
               onSuccess={(msg) => setToast({ tone: 'success', message: msg })}
             />
           </div>
-          {/* Subtle Ghost-style bottom-right word count */}
-          <div className="fixed bottom-4 right-8 z-20 rounded-full border border-[#E5EFF5] bg-white/90 px-3 py-1 text-xs text-[#7C8B9A] shadow-sm backdrop-blur-sm">
+          {/* Subtle Ghost-style bottom-right word count inside editor canvas */}
+          <div className={`pointer-events-none fixed bottom-4 z-20 rounded-full border border-[#E5EFF5] bg-white/90 px-3 py-1 text-xs text-[#7C8B9A] shadow-sm backdrop-blur-sm transition-all ${settingsOpen ? 'right-[21.5rem]' : 'right-6'}`}>
             {wordCount} {wordCount === 1 ? 'word' : 'words'} · {readingMinutes} min read
           </div>
         </main>
