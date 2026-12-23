@@ -264,7 +264,7 @@ export function AdminPostEditorPage() {
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);
     try {
-      const uploaded = await uploadMedia(file, title || file.name);
+      const uploaded = await uploadMedia(file, title || file.name, postId);
       setCoverImageUrl(uploaded.url);
       setToast({ tone: 'success', message: 'Feature image uploaded.' });
     } catch {

@@ -32,6 +32,18 @@ public class UploadMediaUseCase {
             byte[] data,
             String altText
     ) {
+        return execute(uploaderId, null, originalFileName, contentType, data, altText);
+    }
+
+    @Transactional
+    public MediaAssetResult execute(
+            UUID uploaderId,
+            UUID postId,
+            String originalFileName,
+            String contentType,
+            byte[] data,
+            String altText
+    ) {
         long sizeBytes = data == null ? 0 : data.length;
         String safeContentType = contentType == null ? "" : contentType.toLowerCase();
 

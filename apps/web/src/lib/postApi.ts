@@ -130,11 +130,14 @@ export async function restorePostRevision(id: string, revId: string, renderedHtm
   return res.data.data;
 }
 
-export async function uploadMedia(file: File, altText?: string): Promise<MediaUploadResult> {
+export async function uploadMedia(file: File, altText?: string, postId?: string | null): Promise<MediaUploadResult> {
   const formData = new FormData();
   formData.append('file', file);
   if (altText) {
     formData.append('altText', altText);
+  }
+  if (postId) {
+    formData.append('postId', postId);
   }
   const res = await api.post<ApiResponse<MediaUploadResult>>('/admin/media', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },

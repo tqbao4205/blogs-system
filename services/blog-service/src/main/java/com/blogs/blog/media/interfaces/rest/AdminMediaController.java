@@ -37,11 +37,14 @@ public class AdminMediaController {
     public ResponseEntity<ApiResponse<MediaAssetResult>> upload(
             @AuthenticationPrincipal Jwt jwt,
             @RequestPart("file") MultipartFile file,
-            @RequestPart(value = "altText", required = false) String altText
+            @RequestPart(value = "altText", required = false) String altText,
+            @RequestPart(value = "postId", required = false) String postId
     ) throws IOException {
         UUID uploaderId = UUID.fromString(jwt.getSubject());
+        UUID parsedPostId = (postId == null || postId.isBlank()) ? null : UUID.fromString(postId.trim());
         MediaAssetResult result = uploadMediaUseCase.execute(
                 uploaderId,
+                parsedPostId,
                 file.getOriginalFilename(),
                 file.getContentType(),
                 file.getBytes(),
