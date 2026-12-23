@@ -9,6 +9,7 @@ export function HomePage() {
   const { isAuthenticated, logout } = useAuth();
   const [profile, setProfile] = useState<{ displayName: string; email: string; avatarUrl?: string | null } | null>(null);
   const [posts, setPosts] = useState<PostSummary[]>([]);
+  const [featuredPost, setFeaturedPost] = useState<PostSummary | null>(null);
   const [tags, setTags] = useState<{ id: string; name: string; slug: string; postCount: number }[]>([]);
   const [selectedTag, setSelectedTag] = useState<string>('');
   const [page, setPage] = useState(1);
@@ -36,6 +37,9 @@ export function HomePage() {
     api.get<ApiResponse<{ id: string; name: string; slug: string; postCount: number }[]>>('/tags')
       .then((res) => setTags(res.data.data ?? []))
       .catch(() => setTags([]));
+    api.get<ApiResponse<PostSummary[]>>('/posts', { params: { featured: true, page: 1, limit: 1 } })
+      .then((res) => setFeaturedPost((res.data.data ?? [])[0] ?? null))
+      .catch(() => setFeaturedPost(null));
   }, []);
 
   useEffect(() => {
@@ -92,7 +96,7 @@ export function HomePage() {
     }
   };
 
-  const featured = !query.trim() && !selectedTag ? posts.find((p) => p.featured) : undefined;
+  const featured = !query.trim() && !selectedTag ? featuredPost : null;
   const rest = featured ? posts.filter((p) => p.id !== featured.id) : posts;
 
   return (
