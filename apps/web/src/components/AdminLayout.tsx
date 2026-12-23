@@ -1,12 +1,16 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FileText, Image, Layout, ShieldCheck, Tag, Users, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/admin/login" replace />;
+  }
 
   const nav = [
     { to: '/admin/posts', label: 'Posts', icon: FileText },
