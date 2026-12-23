@@ -56,6 +56,7 @@ export function GhostRichEditor({
   const [showPlus, setShowPlus] = useState(true);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
   const uploadAndInsertImage = async (file: File) => {
     setUploading(true);
@@ -155,6 +156,10 @@ export function GhostRichEditor({
     }`;
 
   const handleSetLink = () => {
+    savedSelectionRef.current = {
+      from: editor.state.selection.from,
+      to: editor.state.selection.to,
+    };
     const prev = (editor.getAttributes('link').href as string | undefined) ?? '';
     setLinkUrl(prev);
     setLinkBarOpen((v) => !v);
@@ -163,16 +168,21 @@ export function GhostRichEditor({
   const applyLink = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = linkUrl.trim();
+    const sel = savedSelectionRef.current;
     if (!trimmed) {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      const chain = editor.chain().focus();
+      if (sel) chain.setTextSelection(sel);
+      chain.extendMarkRange('link').unsetLink().run();
       setLinkBarOpen(false);
       return;
     }
     const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    if (editor.state.selection.empty) {
-      editor.chain().focus().insertContent(`<a href="${href}">${trimmed}</a>`).run();
+    const chain = editor.chain().focus();
+    if (sel) chain.setTextSelection(sel);
+    if (!sel || sel.from === sel.to) {
+      chain.insertContent(`<a href="${href}">${trimmed}</a>`).run();
     } else {
-      editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+      chain.extendMarkRange('link').setLink({ href }).run();
     }
     setLinkUrl('');
     setLinkBarOpen(false);
