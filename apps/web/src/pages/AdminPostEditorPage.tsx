@@ -1,0 +1,672 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  History,
+  ImagePlus,
+  PanelRight,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Toast } from '../components/ui';
+import {
+  createPost,
+  fetchAdminPost,
+  fetchPostRevisions,
+  hardDeletePost,
+  publishPost,
+  restorePost,
+  restorePostRevision,
+  schedulePost,
+  trashPost,
+  unpublishPost,
+  updatePost,
+  uploadMedia,
+  type PostRevisionItem,
+  type PostStatus,
+} from '../lib/postApi';
+import { fetchAdminTags, type TagItem } from '../lib/tagApi';
+
+function toSlugPreview(input: string): string {
+  return input
+    .trim()
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Lightweight client-side markdown-to-HTML renderer for preview & content_html persistence.
+ */
+function renderSimpleMarkdown(md: string): string {
+  return md
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="rounded-lg max-w-full my-4" />')
+    .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n\n+/g, '</p><p>')
+    .replace(/\n/g, '<br />');
+}
+
+export function AdminPostEditorPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isNew = !id;
+
+  const [postId, setPostId] = useState<string | null>(id ?? null);
+  const [status, setStatus] = useState<PostStatus>('DRAFT');
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [excerpt, setExcerpt] = useState('');
+  const [markdown, setMarkdown] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [featured, setFeatured] = useState(false);
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [scheduledAt, setScheduledAt] = useState('');
+
+  const [allTags, setAllTags] = useState<TagItem[]>([]);
+  const [revisions, setRevisions] = useState<PostRevisionItem[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [loading, setLoading] = useState(!isNew);
+  const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingInline, setUploadingInline] = useState(false);
+  const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
+
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const inlineInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const tags = await fetchAdminTags({ limit: 100 });
+      setAllTags(tags);
+      if (id) {
+        setLoading(true);
+        const [post, revs] = await Promise.all([fetchAdminPost(id), fetchPostRevisions(id)]);
+        setPostId(post.id);
+        setStatus(post.status);
+        setTitle(post.title);
+        setSlug(post.slug);
+        setSlugTouched(true);
+        setExcerpt(post.excerpt ?? '');
+        setMarkdown(post.contentMarkdown ?? '');
+        setCoverImageUrl(post.coverImageUrl ?? '');
+        setFeatured(post.featured);
+        setMetaTitle(post.metaTitle ?? '');
+        setMetaDescription(post.metaDescription ?? '');
+        setSelectedTagIds(post.tagIds ?? []);
+        setRevisions(revs);
+      }
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to load post data.' });
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const buildPayload = () => ({
+    title: title.trim() || 'Untitled',
+    slug: slug.trim() || undefined,
+    excerpt: excerpt.trim() || undefined,
+    contentMarkdown: markdown,
+    contentHtml: `<p>${renderSimpleMarkdown(markdown)}</p>`,
+    coverImageUrl: coverImageUrl.trim() || undefined,
+    featured,
+    metaTitle: metaTitle.trim() || undefined,
+    metaDescription: metaDescription.trim() || undefined,
+    tagIds: selectedTagIds,
+  });
+
+  const handleSave = async (): Promise<string | null> => {
+    if (!title.trim()) {
+      setToast({ tone: 'danger', message: 'Post title is required.' });
+      return null;
+    }
+    setSaving(true);
+    try {
+      if (!postId) {
+        const created = await createPost(buildPayload());
+        setPostId(created.id);
+        setStatus(created.status);
+        setSlug(created.slug);
+        setToast({ tone: 'success', message: 'Draft created.' });
+        navigate(`/admin/posts/${created.id}`, { replace: true });
+        return created.id;
+      }
+      const updated = await updatePost(postId, buildPayload());
+      setStatus(updated.status);
+      setSlug(updated.slug);
+      setRevisions(await fetchPostRevisions(postId));
+      setToast({ tone: 'success', message: 'Saved.' });
+      return updated.id;
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Failed to save post.';
+      setToast({ tone: 'danger', message: msg });
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    const activeId = await handleSave();
+    if (!activeId) return;
+    try {
+      const published = await publishPost(activeId);
+      setStatus(published.status);
+      setToast({ tone: 'success', message: 'Post published!' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to publish post.' });
+    }
+  };
+
+  const handleSchedule = async () => {
+    if (!scheduledAt) {
+      setToast({ tone: 'danger', message: 'Choose a future date and time.' });
+      return;
+    }
+    const activeId = await handleSave();
+    if (!activeId) return;
+    try {
+      const scheduled = await schedulePost(activeId, new Date(scheduledAt).toISOString());
+      setStatus(scheduled.status);
+      setToast({ tone: 'success', message: 'Post scheduled.' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to schedule post.' });
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!postId) return;
+    try {
+      const res = await unpublishPost(postId);
+      setStatus(res.status);
+      setToast({ tone: 'success', message: 'Moved back to draft.' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to unpublish post.' });
+    }
+  };
+
+  const handleTrash = async () => {
+    if (!postId) return;
+    try {
+      const res = await trashPost(postId);
+      setStatus(res.status);
+      setToast({ tone: 'success', message: 'Moved to trash.' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to move post to trash.' });
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!postId) return;
+    try {
+      const res = await restorePost(postId);
+      setStatus(res.status);
+      setToast({ tone: 'success', message: 'Post restored to draft.' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to restore post.' });
+    }
+  };
+
+  const handleHardDelete = async () => {
+    if (!postId) return;
+    try {
+      await hardDeletePost(postId);
+      navigate('/admin/posts');
+    } catch {
+      setToast({ tone: 'danger', message: 'Failed to permanently delete post.' });
+    }
+  };
+
+  const handleCoverUpload = async (file: File) => {
+    setUploadingCover(true);
+    try {
+      const uploaded = await uploadMedia(file, title || file.name);
+      setCoverImageUrl(uploaded.url);
+      setToast({ tone: 'success', message: 'Feature image uploaded.' });
+    } catch {
+      setToast({ tone: 'danger', message: 'Image upload failed (max 5MB, JPEG/PNG/WebP/GIF/AVIF).' });
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const insertInlineImage = async (file: File) => {
+    setUploadingInline(true);
+    const placeholder = `![Uploading ${file.name}...]()`;
+    const textarea = textareaRef.current;
+    const start = textarea?.selectionStart ?? markdown.length;
+    const end = textarea?.selectionEnd ?? markdown.length;
+    setMarkdown((prev) => `${prev.slice(0, start)}\n${placeholder}\n${prev.slice(end)}`);
+
+    try {
+      const uploaded = await uploadMedia(file, file.name);
+      const mdImage = `![${file.name}](${uploaded.url})`;
+      setMarkdown((prev) => prev.replace(placeholder, mdImage));
+      setToast({ tone: 'success', message: 'Image inserted.' });
+    } catch {
+      setMarkdown((prev) => prev.replace(`\n${placeholder}\n`, ''));
+      setToast({ tone: 'danger', message: 'Inline image upload failed.' });
+    } finally {
+      setUploadingInline(false);
+    }
+  };
+
+  const handleEditorPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = Array.from(e.clipboardData.items);
+    const imageItem = items.find((item) => item.type.startsWith('image/'));
+    if (imageItem) {
+      const file = imageItem.getAsFile();
+      if (file) {
+        e.preventDefault();
+        void insertInlineImage(file);
+      }
+    }
+  };
+
+  const handleEditorDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+    if (file) {
+      e.preventDefault();
+      void insertInlineImage(file);
+    }
+  };
+
+  const toggleTag = (tagId: string) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId) ? prev.filter((t) => t !== tagId) : [...prev, tagId]
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white text-sm text-[#7C8B9A]">
+        Loading editor...
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen flex-col bg-white">
+      {toast && (
+        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
+      )}
+
+      {/* Ghost-style top bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#E5EFF5] px-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/posts')}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-[#626D79] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Posts
+          </button>
+          <span className="text-xs font-medium uppercase tracking-wide text-[#7C8B9A]">
+            {status}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {status !== 'TRASHED' && (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="h-8 rounded-md px-3 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7] disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          )}
+          {status === 'PUBLISHED' ? (
+            <button
+              type="button"
+              onClick={handleUnpublish}
+              className="h-8 rounded-md border border-[#DDE1E5] px-3 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7]"
+            >
+              Unpublish
+            </button>
+          ) : status !== 'TRASHED' ? (
+            <button
+              type="button"
+              onClick={handlePublish}
+              className="h-8 rounded-md bg-[#30CF43] px-3.5 text-sm font-semibold text-white transition hover:bg-[#28B839]"
+            >
+              Publish
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleRestore}
+              className="h-8 rounded-md bg-[#15171A] px-3.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
+            >
+              Restore
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((v) => !v)}
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
+              settingsOpen ? 'bg-[#F2F4F7] text-[#15171A]' : 'text-[#7C8B9A] hover:bg-[#F2F4F7]'
+            }`}
+            aria-label="Toggle post settings"
+          >
+            <PanelRight className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Main Ghost-style writing canvas */}
+        <main className="flex-1 overflow-y-auto px-6 py-10">
+          <div className="mx-auto max-w-2xl">
+            {/* Feature image uploader (Ghost style) */}
+            <input
+              ref={coverInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleCoverUpload(file);
+                e.target.value = '';
+              }}
+            />
+            {coverImageUrl ? (
+              <div className="group relative mb-8 overflow-hidden rounded-lg">
+                <img
+                  src={coverImageUrl}
+                  alt={title || 'Feature image'}
+                  className="max-h-96 w-full object-cover"
+                />
+                <div className="absolute right-3 top-3 flex gap-2 opacity-0 transition group-hover:opacity-100">
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="rounded-md bg-black/70 px-2.5 py-1 text-xs font-medium text-white hover:bg-black"
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverImageUrl('')}
+                    className="rounded-md bg-black/70 p-1 text-white hover:bg-black"
+                    aria-label="Remove feature image"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                disabled={uploadingCover}
+                className="mb-6 inline-flex items-center gap-1.5 text-sm text-[#7C8B9A] transition hover:text-[#15171A]"
+              >
+                <ImagePlus className="h-4 w-4" />
+                {uploadingCover ? 'Uploading feature image...' : 'Add feature image'}
+              </button>
+            )}
+
+            {/* Borderless title */}
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (!slugTouched) setSlug(toSlugPreview(e.target.value));
+              }}
+              placeholder="Post title"
+              className="mb-4 w-full border-none bg-transparent text-4xl font-bold tracking-tight text-[#15171A] placeholder-[#C5D2D9] outline-none"
+            />
+
+            {/* Quick insert image bar */}
+            <div className="mb-3 flex items-center gap-3 text-xs text-[#7C8B9A]">
+              <input
+                ref={inlineInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void insertInlineImage(file);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => inlineInputRef.current?.click()}
+                disabled={uploadingInline}
+                className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-[#F2F4F7] hover:text-[#15171A]"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                {uploadingInline ? 'Uploading image...' : 'Insert image'}
+              </button>
+              <span>Tip: drag &amp; drop or paste (Ctrl/Cmd+V) images right into the post</span>
+            </div>
+
+            {/* Markdown editor with drag/drop & paste upload */}
+            <textarea
+              ref={textareaRef}
+              value={markdown}
+              onChange={(e) => setMarkdown(e.target.value)}
+              onPaste={handleEditorPaste}
+              onDrop={handleEditorDrop}
+              onDragOver={(e) => e.preventDefault()}
+              placeholder="Begin writing your post..."
+              rows={20}
+              className="w-full resize-none border-none bg-transparent text-[17px] leading-relaxed text-[#394047] placeholder-[#C5D2D9] outline-none"
+            />
+          </div>
+        </main>
+
+        {/* Right Ghost-style Post Settings sidebar */}
+        {settingsOpen && (
+          <aside className="w-80 shrink-0 overflow-y-auto border-l border-[#E5EFF5] bg-[#FBFCFD] p-5">
+            <h2 className="mb-5 text-sm font-bold text-[#15171A]">Post settings</h2>
+
+            <div className="space-y-5 text-sm">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#15171A]">Post URL</label>
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value);
+                  }}
+                  placeholder="post-slug"
+                  className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                />
+                <p className="mt-1 text-[11px] text-[#7C8B9A]">
+                  /posts/{toSlugPreview(slug || title) || 'post-slug'}
+                </p>
+              </div>
+
+              <div>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span className="font-semibold text-[#15171A]">Excerpt</span>
+                  <span className="text-[#7C8B9A]">{excerpt.length}/500</span>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="Short summary for cards & SEO..."
+                  className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#15171A]">Tags</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {allTags.length === 0 ? (
+                    <span className="text-xs text-[#7C8B9A]">No tags yet.</span>
+                  ) : (
+                    allTags.map((tag) => {
+                      const active = selectedTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() => toggleTag(tag.id)}
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
+                            active
+                              ? 'bg-[#15171A] text-white'
+                              : 'border border-[#DDE1E5] bg-white text-[#626D79] hover:border-[#15171A]'
+                          }`}
+                        >
+                          {tag.name}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between text-xs font-semibold text-[#15171A]">
+                Feature this post
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="h-4 w-4 accent-[#15171A]"
+                />
+              </label>
+
+              {status !== 'TRASHED' && (
+                <div className="border-t border-[#E5EFF5] pt-4">
+                  <label className="mb-1 block text-xs font-semibold text-[#15171A]">
+                    Schedule publish
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSchedule}
+                    className="mt-2 w-full rounded-md border border-[#DDE1E5] bg-white py-1.5 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]"
+                  >
+                    Schedule
+                  </button>
+                </div>
+              )}
+
+              <div className="border-t border-[#E5EFF5] pt-4 space-y-2">
+                <span className="block text-xs font-semibold text-[#15171A]">SEO</span>
+                <input
+                  type="text"
+                  value={metaTitle}
+                  onChange={(e) => setMetaTitle(e.target.value)}
+                  placeholder="Meta title"
+                  className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
+                />
+                <textarea
+                  rows={2}
+                  value={metaDescription}
+                  onChange={(e) => setMetaDescription(e.target.value)}
+                  placeholder="Meta description"
+                  className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
+                />
+              </div>
+
+              {postId && revisions.length > 0 && (
+                <div className="border-t border-[#E5EFF5] pt-4">
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#15171A]">
+                    <History className="h-3.5 w-3.5" />
+                    Revisions ({revisions.length})
+                  </div>
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {revisions.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="flex items-center justify-between rounded border border-[#E5EFF5] bg-white px-2.5 py-1.5 text-[11px]"
+                      >
+                        <div>
+                          <div className="font-semibold text-[#15171A]">#{rev.revisionNumber}</div>
+                          <div className="text-[#7C8B9A]">
+                            {new Date(rev.createdAt).toLocaleString()}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const restored = await restorePostRevision(
+                              postId,
+                              rev.id,
+                              `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
+                            );
+                            setTitle(restored.title);
+                            setExcerpt(restored.excerpt ?? '');
+                            setMarkdown(restored.contentMarkdown);
+                            setRevisions(await fetchPostRevisions(postId));
+                            setToast({ tone: 'success', message: `Restored revision #${rev.revisionNumber}.` });
+                          }}
+                          className="rounded p-1 text-[#626D79] hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                          title="Restore this revision"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {postId && (
+                <div className="border-t border-[#E5EFF5] pt-4">
+                  {status === 'TRASHED' ? (
+                    <button
+                      type="button"
+                      onClick={handleHardDelete}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#E53935] py-2 text-xs font-semibold text-white hover:bg-[#C62828]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete permanently
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleTrash}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E5EFF5] bg-white py-2 text-xs font-medium text-[#E53935] hover:border-[#F5C6CB] hover:bg-[#FFF5F5]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Move to trash
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

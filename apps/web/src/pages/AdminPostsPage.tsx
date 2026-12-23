@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Search, Star } from 'lucide-react';
+import { AdminLayout } from '../components/AdminLayout';
+import { Toast } from '../components/ui';
+import { fetchAdminPosts, type PostStatus, type PostSummary } from '../lib/postApi';
+
+const TABS: { label: string; value?: PostStatus }[] = [
+  { label: 'All posts', value: undefined },
+  { label: 'Drafts', value: 'DRAFT' },
+  { label: 'Scheduled', value: 'SCHEDULED' },
+  { label: 'Published', value: 'PUBLISHED' },
+  { label: 'Trash', value: 'TRASHED' },
+];
+
+const STATUS_STYLE: Record<PostStatus, { label: string; className: string }> = {
+  DRAFT: { label: 'Draft', className: 'bg-[#F2F4F7] text-[#626D79]' },
+  SCHEDULED: { label: 'Scheduled', className: 'bg-[#E8F3FF] text-[#1D4ED8]' },
+  PUBLISHED: { label: 'Published', className: 'bg-[#E9F9EC] text-[#1E8E3E]' },
+  TRASHED: { label: 'Trash', className: 'bg-[#FEECEC] text-[#C62828]' },
+};
+
+export function AdminPostsPage() {
+  const navigate = useNavigate();
+  const [posts, setPosts] = useState<PostSummary[]>([]);
+  const [status, setStatus] = useState<PostStatus | undefined>(undefined);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
+
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAdminPosts({ status, q: query.trim() || undefined, limit: 50 });
+      setPosts(data);
+    } catch {
+      setToast({ tone: 'danger', message: 'Could not load posts.' });
+    } finally {
+      setLoading(false);
+    }
+  }, [status, query]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadPosts();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [loadPosts]);
+
+  return (
+    <AdminLayout>
+      {toast && (
+        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
+      )}
+
+      <div className="mx-auto max-w-5xl">
+        {/* Ghost-style header */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-[28px] font-bold tracking-tight text-[#15171A]">Posts</h1>
+
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7C8B9A]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search posts"
+                className="h-9 w-52 rounded-md border border-[#E5EFF5] bg-white pl-8 pr-3 text-sm text-[#15171A] placeholder-[#9CA3AF] outline-none transition focus:border-[#15171A]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/admin/posts/new')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#15171A] px-3.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
+            >
+              <Plus className="h-4 w-4" />
+              New post
+            </button>
+          </div>
+        </div>
+
+        {/* Status tabs */}
+        <div className="mb-4 flex items-center gap-1 border-b border-[#E5EFF5]">
+          {TABS.map((tab) => {
+            const active = status === tab.value;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => setStatus(tab.value)}
+                className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+                  active
+                    ? 'border-[#15171A] text-[#15171A]'
+                    : 'border-transparent text-[#626D79] hover:text-[#15171A]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Posts list */}
+        <div className="overflow-hidden rounded-lg border border-[#E5EFF5] bg-white">
+          {loading ? (
+            <div className="px-5 py-12 text-center text-sm text-[#7C8B9A]">Loading posts...</div>
+          ) : posts.length === 0 ? (
+            <div className="px-5 py-14 text-center">
+              <p className="text-sm font-medium text-[#15171A]">No posts found</p>
+              <p className="mt-1 text-xs text-[#7C8B9A]">
+                Start writing your first post using the New post button.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EEF2F6]">
+              {posts.map((post) => {
+                const badge = STATUS_STYLE[post.status];
+                return (
+                  <div
+                    key={post.id}
+                    onClick={() => navigate(`/admin/posts/${post.id}`)}
+                    className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#F9FAFB]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-semibold text-[#15171A]">
+                          {post.title}
+                        </span>
+                        {post.featured && (
+                          <Star className="h-3.5 w-3.5 shrink-0 fill-[#F59E0B] text-[#F59E0B]" />
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#7C8B9A]">
+                        <span>{post.slug}</span>
+                        <span>•</span>
+                        <span>{post.readingTimeMin} min read</span>
+                        <span>•</span>
+                        <span>Updated {new Date(post.updatedAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.className}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}

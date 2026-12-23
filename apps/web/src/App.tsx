@@ -10,6 +10,8 @@ import { AuthorPage } from './pages/AuthorPage';
 import { AdminMembersPage } from './pages/AdminMembersPage';
 import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
 import { AdminTagsPage } from './pages/AdminTagsPage';
+import { AdminPostsPage } from './pages/AdminPostsPage';
+import { AdminPostEditorPage } from './pages/AdminPostEditorPage';
 
 export default function App() {
   return (
@@ -24,6 +26,9 @@ export default function App() {
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/authors/:slug" element={<AuthorPage />} />
+          <Route path="/admin/posts" element={<AdminPostsPage />} />
+          <Route path="/admin/posts/new" element={<AdminPostEditorPage />} />
+          <Route path="/admin/posts/:id" element={<AdminPostEditorPage />} />
           <Route path="/admin/tags" element={<AdminTagsPage />} />
           <Route path="/admin/members" element={<AdminMembersPage />} />
           <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
