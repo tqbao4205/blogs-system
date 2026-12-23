@@ -14,6 +14,8 @@ import { AdminPostsPage } from './pages/AdminPostsPage';
 import { AdminPostEditorPage } from './pages/AdminPostEditorPage';
 import { HomePage } from './pages/HomePage';
 import { PostDetailPage } from './pages/PostDetailPage';
+import { AdminPagesPage } from './pages/AdminPagesPage';
+import { AdminMediaPage } from './pages/AdminMediaPage';
 
 export default function App() {
   return (
@@ -33,6 +35,8 @@ export default function App() {
           <Route path="/admin/posts" element={<AdminPostsPage />} />
           <Route path="/admin/posts/new" element={<AdminPostEditorPage />} />
           <Route path="/admin/posts/:id" element={<AdminPostEditorPage />} />
+          <Route path="/admin/pages" element={<AdminPagesPage />} />
+          <Route path="/admin/media" element={<AdminMediaPage />} />
           <Route path="/admin/tags" element={<AdminTagsPage />} />
           <Route path="/admin/members" element={<AdminMembersPage />} />
           <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />

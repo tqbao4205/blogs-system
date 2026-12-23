@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FileText, ShieldCheck, Tag, Users, LogOut } from 'lucide-react';
+import { FileText, Image, Layout, ShieldCheck, Tag, Users, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -10,7 +10,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   const nav = [
     { to: '/admin/posts', label: 'Posts', icon: FileText },
+    { to: '/admin/pages', label: 'Pages', icon: Layout },
     { to: '/admin/tags', label: 'Tags', icon: Tag },
+    { to: '/admin/media', label: 'Media', icon: Image },
     { to: '/admin/members', label: 'Members', icon: Users },
     { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
   ];
