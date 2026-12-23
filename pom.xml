@@ -28,6 +28,7 @@
         <module>services/notification-service</module>
         <module>services/api-gateway</module>
         <module>services/blog-service</module>
+        <module>services/engagement-service</module>
     </modules>
 
     <properties>
