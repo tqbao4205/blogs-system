@@ -26,6 +26,7 @@ export function AdminPagesPage() {
   const [contentHtml, setContentHtml] = useState('');
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeletePage, setConfirmDeletePage] = useState<StaticPageItem | null>(null);
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
 
   const loadPages = useCallback(async () => {
@@ -172,7 +173,7 @@ export function AdminPagesPage() {
                     {p.status === 'TRASHED' ? (
                       <>
                         <button type="button" onClick={() => handleAction(p.id, 'restore')} className="rounded px-2.5 py-1 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]">Restore</button>
-                        <button type="button" onClick={() => handleDelete(p.id)} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-[#E53935] hover:bg-[#FFF5F5]">
+                        <button type="button" onClick={() => setConfirmDeletePage(p)} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-[#E53935] hover:bg-[#FFF5F5]">
                           <Trash2 className="h-3.5 w-3.5" /> Delete
                         </button>
                       </>
@@ -230,6 +231,36 @@ export function AdminPagesPage() {
                 onError={(msg) => setToast({ tone: 'danger', message: msg })}
                 onSuccess={(msg) => setToast({ tone: 'success', message: msg })}
               />
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmDeletePage && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h3 className="text-[17px] font-bold text-[#15171A]">Delete this page?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#626D79]">
+              You’re about to permanently delete <strong className="font-semibold text-[#15171A]">{confirmDeletePage.title}</strong>. This action cannot be undone.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeletePage(null)}
+                className="h-9 rounded-md border border-[#DDE1E5] bg-white px-4 text-sm font-medium text-[#15171A] hover:bg-[#F2F4F7]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = confirmDeletePage.id;
+                  setConfirmDeletePage(null);
+                  void handleDelete(id);
+                }}
+                className="h-9 rounded-md bg-[#E53935] px-4 text-sm font-semibold text-white hover:bg-[#C62828]"
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

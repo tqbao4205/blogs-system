@@ -25,6 +25,7 @@ export function AdminMediaPage() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<MediaItem | null>(null);
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -139,7 +140,7 @@ export function AdminMediaPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => setConfirmDeleteItem(item)}
                       className="rounded bg-[#E53935]/90 p-1.5 text-white hover:bg-[#C62828]"
                       title="Delete"
                     >
@@ -156,6 +157,36 @@ export function AdminMediaPage() {
           </div>
         )}
       </div>
+      {confirmDeleteItem && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h3 className="text-[17px] font-bold text-[#15171A]">Delete this image?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#626D79]">
+              You’re about to permanently delete <strong className="font-semibold text-[#15171A]">{confirmDeleteItem.fileName}</strong> from MinIO. This action cannot be undone.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteItem(null)}
+                className="h-9 rounded-md border border-[#DDE1E5] bg-white px-4 text-sm font-medium text-[#15171A] hover:bg-[#F2F4F7]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = confirmDeleteItem.id;
+                  setConfirmDeleteItem(null);
+                  void handleDelete(id);
+                }}
+                className="h-9 rounded-md bg-[#E53935] px-4 text-sm font-semibold text-white hover:bg-[#C62828]"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }
