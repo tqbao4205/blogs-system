@@ -26,6 +26,10 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/posts/:slug" element={<PostDetailPage />} />
           <Route path="/pages/:slug" element={<StaticPageView />} />
+          <Route path="/admin" element={<Navigate to="/admin/posts" replace />} />
+          <Route path="/app" element={<Navigate to="/admin/posts" replace />} />
+          <Route path="/login" element={<Navigate to="/auth/login" replace />} />
+          <Route path="/register" element={<Navigate to="/auth/register" replace />} />
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage isAdmin />} />
           <Route path="/auth/register" element={<RegisterPage />} />
