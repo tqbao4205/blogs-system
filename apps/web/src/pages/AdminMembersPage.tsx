@@ -15,9 +15,16 @@ interface AdminUser {
 
 export function AdminMembersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [emailFilter, setEmailFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.get<ApiResponse<{ id: string }>>('/profile/me')
+      .then((res) => setCurrentUserId(res.data.data?.id ?? null))
+      .catch(() => setCurrentUserId(null));
+  }, []);
 
   const load = () => {
     api.get<ApiResponse<AdminUser[]>>('/admin/users', {
@@ -27,7 +34,7 @@ export function AdminMembersPage() {
       },
     })
       .then((res) => {
-        setUsers(res.data.data);
+        setUsers((res.data.data ?? []).filter((u) => u.id !== currentUserId));
         setError('');
       })
       .catch((err) => setError(err.response?.data?.message || 'Access denied (requires user:manage)'));
@@ -35,7 +42,7 @@ export function AdminMembersPage() {
 
   useEffect(() => {
     load();
-  }, [statusFilter]);
+  }, [statusFilter, currentUserId]);
 
   const toggleStatus = async (user: AdminUser) => {
     const action = user.status === 'active' ? 'suspend' : 'activate';
