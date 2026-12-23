@@ -72,11 +72,11 @@ class MediaInfraAndControllerTest {
         Jwt jwt = Jwt.withTokenValue("tok").header("alg", "none").subject(uploaderId.toString()).build();
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", new byte[]{1, 2, 3});
 
-        when(uploadMediaUseCase.execute(eq(uploaderId), eq("a.png"), eq("image/png"), any(), eq("alt"))).thenReturn(result);
+        when(uploadMediaUseCase.execute(eq(uploaderId), isNull(), eq("a.png"), eq("image/png"), any(), eq("alt"))).thenReturn(result);
         when(listMediaUseCase.execute("", 1, 24)).thenReturn(List.of(result));
 
         AdminMediaController controller = new AdminMediaController(uploadMediaUseCase, listMediaUseCase, deleteMediaUseCase);
-        assertThat(controller.upload(jwt, file, "alt").getStatusCode().value()).isEqualTo(201);
+        assertThat(controller.upload(jwt, file, "alt", null).getStatusCode().value()).isEqualTo(201);
         assertThat(controller.list("", 1, 24).getStatusCode().value()).isEqualTo(200);
         assertThat(controller.delete(id).getStatusCode().value()).isEqualTo(200);
         verify(deleteMediaUseCase).execute(id);
