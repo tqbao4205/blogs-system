@@ -722,7 +722,7 @@ export function AdminPostEditorPage() {
                 <p className="mt-4 text-lg leading-relaxed text-[#54666D]">{excerpt}</p>
               )}
               <div
-                className="ghost-editor mt-6 text-[17px] leading-relaxed text-[#394047]"
+                className="ghost-content mt-6"
                 dangerouslySetInnerHTML={{ __html: contentHtml }}
               />
             </article>

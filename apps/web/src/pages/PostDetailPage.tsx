@@ -62,7 +62,7 @@ export function PostDetailPage() {
               />
             )}
             <div
-              className="ghost-editor mt-8"
+              className="ghost-content mt-8"
               dangerouslySetInnerHTML={{ __html: post.contentHtml }}
             />
           </article>
