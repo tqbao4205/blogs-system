@@ -6,8 +6,15 @@ import type { PostSummary } from '../lib/postApi';
 
 export function HomePage() {
   const [posts, setPosts] = useState<PostSummary[]>([]);
+  const [navPages, setNavPages] = useState<{ slug: string; title: string }[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get<ApiResponse<{ slug: string; title: string }[]>>('/pages')
+      .then((res) => setNavPages(res.data.data ?? []))
+      .catch(() => setNavPages([]));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,12 +60,15 @@ export function HomePage() {
                 className="h-9 w-56 rounded-full border border-[#E5EFF5] bg-[#F9FAFB] pl-8 pr-3 text-sm outline-none transition focus:border-[#15171A] focus:bg-white"
               />
             </div>
-            <Link to="/pages/about" className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline">
-              About
-            </Link>
-            <Link to="/pages/contact" className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline">
-              Contact
-            </Link>
+            {navPages.map((p) => (
+              <Link
+                key={p.slug}
+                to={`/pages/${p.slug}`}
+                className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline"
+              >
+                {p.title}
+              </Link>
+            ))}
             <Link to="/auth/login" className="text-sm font-medium text-[#626D79] hover:text-[#15171A]">
               Sign in
             </Link>
@@ -155,9 +165,11 @@ export function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#7C8B9A]">
           <span>© {new Date().getFullYear()} Blogs System</span>
           <div className="flex items-center gap-4">
-            <Link to="/pages/about" className="hover:text-[#15171A]">About</Link>
-            <Link to="/pages/contact" className="hover:text-[#15171A]">Contact</Link>
-            <Link to="/pages/privacy" className="hover:text-[#15171A]">Privacy Policy</Link>
+            {navPages.map((p) => (
+              <Link key={p.slug} to={`/pages/${p.slug}`} className="hover:text-[#15171A]">
+                {p.title}
+              </Link>
+            ))}
           </div>
         </div>
       </footer>

@@ -11,5 +11,7 @@ public interface SpringDataStaticPageRepository extends JpaRepository<StaticPage
 
     Optional<StaticPageJpaEntity> findBySlugAndStatus(String slug, StaticPage.Status status);
 
+    List<StaticPageJpaEntity> findAllByStatusOrderByTitleAsc(StaticPage.Status status);
+
     List<StaticPageJpaEntity> findAllByOrderByUpdatedAtDesc();
 }

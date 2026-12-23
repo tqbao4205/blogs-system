@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * REST Controller công khai cho độc giả đọc Trang tĩnh (UC-05).
  */
@@ -21,6 +23,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicPageController {
 
     private final SpringDataStaticPageRepository repository;
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<StaticPage>>> listPublished() {
+        List<StaticPage> pages = repository.findAllByStatusOrderByTitleAsc(StaticPage.Status.PUBLISHED)
+                .stream()
+                .map(StaticPageJpaEntity::toDomain)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok(pages));
+    }
 
     @GetMapping("/{slug}")
     public ResponseEntity<ApiResponse<StaticPage>> getBySlug(@PathVariable String slug) {
