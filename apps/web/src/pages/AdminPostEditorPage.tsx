@@ -164,19 +164,25 @@ export function AdminPostEditorPage() {
     setSaving(true);
     try {
       if (!postId) {
-        const created = await createPost(buildPayload());
+        const payload = buildPayload();
+        const created = await createPost(payload);
+        lastSavedSnapshotRef.current = JSON.stringify(payload);
         loadedIdRef.current = created.id;
         setPostId(created.id);
         setStatus(created.status);
         setSlug(created.slug);
+        setRevisions(await fetchPostRevisions(created.id));
         setToast({ tone: 'success', message: 'Draft created.' });
         navigate(`/admin/posts/${created.id}`, { replace: true });
         return created.id;
       }
-      const updated = await updatePost(postId, buildPayload());
+      const payload = buildPayload();
+      const updated = await updatePost(postId, payload);
+      lastSavedSnapshotRef.current = JSON.stringify(payload);
       setStatus(updated.status);
       setSlug(updated.slug);
       setRevisions(await fetchPostRevisions(postId));
+      setAutosaveStatus('saved');
       setToast({ tone: 'success', message: 'Saved.' });
       return updated.id;
     } catch (err: unknown) {
@@ -288,6 +294,7 @@ export function AdminPostEditorPage() {
       try {
         await updatePost(postId, buildPayload());
         lastSavedSnapshotRef.current = snapshot;
+        setRevisions(await fetchPostRevisions(postId));
         setAutosaveStatus('saved');
       } catch {
         setAutosaveStatus('idle');
