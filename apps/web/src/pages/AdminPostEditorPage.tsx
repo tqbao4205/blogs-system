@@ -90,7 +90,8 @@ export function AdminPostEditorPage() {
   const [settingsTab, setSettingsTab] = useState<'general' | 'seo' | 'history'>('general');
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
-  const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [localDraftAvailable, setLocalDraftAvailable] = useState<Record<string, unknown> | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [confirmHardDeleteOpen, setConfirmHardDeleteOpen] = useState(false);
@@ -176,6 +177,9 @@ export function AdminPostEditorPage() {
         setStatus(created.status);
         setSlug(created.slug);
         setRevisions(await fetchPostRevisions(created.id));
+        localStorage.removeItem('blogs:draft:new');
+        setHasUnsavedChanges(false);
+        setLocalDraftAvailable(null);
         setToast({ tone: 'success', message: 'Draft created.' });
         navigate(`/admin/posts/${created.id}`, { replace: true });
         return created.id;
@@ -183,10 +187,12 @@ export function AdminPostEditorPage() {
       const payload = buildPayload();
       const updated = await updatePost(postId, payload);
       lastSavedSnapshotRef.current = JSON.stringify(payload);
+      localStorage.removeItem(draftStorageKey);
+      setHasUnsavedChanges(false);
+      setLocalDraftAvailable(null);
       setStatus(updated.status);
       setSlug(updated.slug);
       setRevisions(await fetchPostRevisions(postId));
-      setAutosaveStatus('saved');
       setToast({ tone: 'success', message: 'Saved.' });
       return updated.id;
     } catch (err: unknown) {
@@ -287,23 +293,39 @@ export function AdminPostEditorPage() {
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
-  // Debounced autosave (2.5s after stopping typing) ONLY when content actually changed
-  useEffect(() => {
-    if (!postId || status === 'TRASHED' || loading || !title.trim()) return;
-    const snapshot = JSON.stringify(buildPayload());
-    if (snapshot === lastSavedSnapshotRef.current) return;
+  const draftStorageKey = `blogs:draft:${postId ?? 'new'}`;
 
-    const timer = setTimeout(async () => {
-      setAutosaveStatus('saving');
-      try {
-        await updatePost(postId, buildPayload());
-        lastSavedSnapshotRef.current = snapshot;
-        setRevisions(await fetchPostRevisions(postId));
-        setAutosaveStatus('saved');
-      } catch {
-        setAutosaveStatus('idle');
+  // Check if an unsaved localStorage draft exists when opening a post
+  useEffect(() => {
+    if (loading) return;
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (JSON.stringify(parsed) !== lastSavedSnapshotRef.current) {
+        setLocalDraftAvailable(parsed);
       }
-    }, 2500);
+    } catch {
+      // ignore corrupted draft
+    }
+  }, [loading, draftStorageKey]);
+
+  // Save draft locally to localStorage (NO server call, NO junk revisions) and flag unsaved changes
+  useEffect(() => {
+    if (status === 'TRASHED' || loading) return;
+    const payload = buildPayload();
+    const snapshot = JSON.stringify(payload);
+    const dirty = snapshot !== lastSavedSnapshotRef.current;
+    setHasUnsavedChanges(dirty);
+    if (!dirty) return;
+
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(draftStorageKey, snapshot);
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 800);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, slug, excerpt, contentHtml, markdown, coverImageUrl, featured, metaTitle, metaDescription, selectedTagIds]);
@@ -372,11 +394,10 @@ export function AdminPostEditorPage() {
           <span className="text-xs font-medium uppercase tracking-wide text-[#7C8B9A]">
             {status}
           </span>
-          {autosaveStatus === 'saving' && (
-            <span className="text-xs text-[#9CA3AF]">Saving...</span>
-          )}
-          {autosaveStatus === 'saved' && (
-            <span className="text-xs text-[#30CF43]">Saved</span>
+          {hasUnsavedChanges && (
+            <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">
+              Unsaved changes
+            </span>
           )}
         </div>
 
@@ -394,7 +415,11 @@ export function AdminPostEditorPage() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="h-8 rounded-md px-3 text-sm font-medium text-[#15171A] transition hover:bg-[#F2F4F7] disabled:opacity-50"
+              className={`h-8 rounded-md px-3 text-sm font-semibold transition disabled:opacity-50 ${
+                hasUnsavedChanges
+                  ? 'bg-[#15171A] text-white hover:bg-[#2A2E33]'
+                  : 'text-[#15171A] hover:bg-[#F2F4F7]'
+              }`}
             >
               {saving ? 'Saving...' : 'Save'}
             </button>
@@ -437,7 +462,43 @@ export function AdminPostEditorPage() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
+        {localDraftAvailable && (
+          <div className="flex items-center justify-between border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs text-amber-900">
+            <span>Found an unsaved local draft from your browser.</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const d = localDraftAvailable;
+                  if (typeof d.title === 'string') setTitle(d.title);
+                  if (typeof d.slug === 'string') setSlug(d.slug);
+                  if (typeof d.excerpt === 'string') setExcerpt(d.excerpt);
+                  if (typeof d.contentHtml === 'string') setContentHtml(d.contentHtml);
+                  if (typeof d.contentMarkdown === 'string') setMarkdown(d.contentMarkdown);
+                  if (typeof d.coverImageUrl === 'string') setCoverImageUrl(d.coverImageUrl);
+                  if (typeof d.featured === 'boolean') setFeatured(d.featured);
+                  setLocalDraftAvailable(null);
+                  setToast({ tone: 'success', message: 'Local draft restored. Remember to save!' });
+                }}
+                className="rounded bg-amber-900 px-2.5 py-1 font-semibold text-white hover:bg-amber-800"
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem(draftStorageKey);
+                  setLocalDraftAvailable(null);
+                }}
+                className="rounded px-2 py-1 font-medium hover:bg-amber-100"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1">
         {/* Main Ghost-style writing canvas */}
         <main className="flex-1 overflow-y-auto px-6 py-10">
           <div className="mx-auto max-w-2xl">
@@ -750,6 +811,7 @@ export function AdminPostEditorPage() {
             </div>
           </aside>
         )}
+        </div>
       </div>
 
       {/* Ghost-style Preview modal (UC-33) */}
