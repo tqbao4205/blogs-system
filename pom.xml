@@ -26,10 +26,12 @@
         <module>libs/common-web</module>
         <module>services/identity-service</module>
         <module>services/notification-service</module>
+        <module>services/api-gateway</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
+        <spring-cloud.version>2024.0.0</spring-cloud.version>
         <keycloak.version>26.0.4</keycloak.version>
         <resilience4j.version>2.2.0</resilience4j.version>
         <redisson.version>3.43.0</redisson.version>
@@ -42,6 +44,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>com.blogs</groupId>
                 <artifactId>common-redis</artifactId>

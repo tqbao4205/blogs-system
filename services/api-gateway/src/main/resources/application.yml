@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8000}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - ${FRONTEND_URL:http://localhost:5173}
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: identity-service
+          uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/profile/**,/api/v1/authors/**,/api/v1/admin/users/**,/api/v1/admin/audit-logs/**
+        - id: blog-service
+          uri: ${BLOG_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/posts/**,/api/v1/pages/**,/api/v1/tags/**,/api/v1/media/**,/api/v1/search/**,/api/v1/admin/posts/**,/api/v1/admin/pages/**,/api/v1/admin/tags/**,/api/v1/admin/media/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway
+  metrics:
+    tags:
+      application: ${spring.application.name}
