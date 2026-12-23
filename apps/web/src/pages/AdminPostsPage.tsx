@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Star } from 'lucide-react';
+import { ExternalLink, Plus, Search, Star } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { Toast } from '../components/ui';
 import { fetchAdminPosts, type PostStatus, type PostSummary } from '../lib/postApi';
@@ -81,6 +81,21 @@ export function AdminPostsPage() {
           </div>
         </div>
 
+        {/* Quick stats */}
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { label: 'Total posts', value: posts.length },
+            { label: 'Published', value: posts.filter((p) => p.status === 'PUBLISHED').length },
+            { label: 'Drafts', value: posts.filter((p) => p.status === 'DRAFT').length },
+            { label: 'Featured', value: posts.filter((p) => p.featured).length },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-lg border border-[#E5EFF5] bg-white px-4 py-3.5">
+              <div className="text-xs font-medium text-[#7C8B9A]">{stat.label}</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-[#15171A]">{stat.value}</div>
+            </div>
+          ))}
+        </div>
+
         {/* Status tabs */}
         <div className="mb-4 flex items-center gap-1 border-b border-[#E5EFF5]">
           {TABS.map((tab) => {
@@ -150,9 +165,23 @@ export function AdminPostsPage() {
                       </div>
                     </div>
 
-                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.className}`}>
-                      {badge.label}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {post.status === 'PUBLISHED' && (
+                        <a
+                          href={`/posts/${post.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="rounded p-1.5 text-[#7C8B9A] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                          title="View live post"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.className}`}>
+                        {badge.label}
+                      </span>
+                    </div>
                   </div>
                 );
               })}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { ExternalLink, Plus, Search, Trash2, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { GhostRichEditor } from '../components/GhostRichEditor';
 import { Toast } from '../components/ui';
@@ -18,6 +18,7 @@ interface StaticPageItem {
 export function AdminPagesPage() {
   const [pages, setPages] = useState<StaticPageItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT' | 'PUBLISHED' | 'TRASHED'>('ALL');
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<StaticPageItem | null>(null);
@@ -108,23 +109,55 @@ export function AdminPagesPage() {
     }
   };
 
-  const filteredPages = statusFilter === 'ALL' ? pages : pages.filter((p) => p.status === statusFilter);
+  const filteredPages = pages.filter((p) => {
+    const matchStatus = statusFilter === 'ALL' || p.status === statusFilter;
+    const q = query.trim().toLowerCase();
+    const matchQuery = !q || p.title.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q);
+    return matchStatus && matchQuery;
+  });
 
   return (
     <AdminLayout>
       {toast && <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />}
 
       <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-[28px] font-bold tracking-tight text-[#15171A]">Pages</h1>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#15171A] px-3.5 text-sm font-semibold text-white hover:bg-[#2A2E33]"
-          >
-            <Plus className="h-4 w-4" />
-            New page
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7C8B9A]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search pages..."
+                className="h-9 w-52 rounded-md border border-[#E5EFF5] bg-white pl-8 pr-3 text-sm text-[#15171A] placeholder-[#9CA3AF] outline-none transition focus:border-[#15171A]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#15171A] px-3.5 text-sm font-semibold text-white hover:bg-[#2A2E33]"
+            >
+              <Plus className="h-4 w-4" />
+              New page
+            </button>
+          </div>
+        </div>
+
+        {/* Quick stats */}
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { label: 'Total pages', value: pages.length },
+            { label: 'Published', value: pages.filter((p) => p.status === 'PUBLISHED').length },
+            { label: 'Drafts', value: pages.filter((p) => p.status === 'DRAFT').length },
+            { label: 'Trash', value: pages.filter((p) => p.status === 'TRASHED').length },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-lg border border-[#E5EFF5] bg-white px-4 py-3.5">
+              <div className="text-xs font-medium text-[#7C8B9A]">{stat.label}</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-[#15171A]">{stat.value}</div>
+            </div>
+          ))}
         </div>
 
         {/* Status filter tabs */}
@@ -161,6 +194,17 @@ export function AdminPagesPage() {
                     <div className="text-xs text-[#7C8B9A]">/pages/{p.slug}</div>
                   </div>
                   <div className="flex items-center gap-2">
+                    {p.status === 'PUBLISHED' && (
+                      <a
+                        href={`/pages/${p.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded p-1.5 text-[#7C8B9A] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                        title="View live page"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                     <span className="rounded-full bg-[#F2F4F7] px-2.5 py-0.5 text-xs font-semibold text-[#626D79]">
                       {p.status}
                     </span>
