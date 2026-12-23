@@ -100,3 +100,15 @@ body {
 .ghost-editor .ProseMirror img.ProseMirror-selectednode {
   outline: 2px solid #30cf43;
 }
+
+.ghost-editor .ProseMirror a,
+.ghost-content a {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ghost-editor .ProseMirror a:hover,
+.ghost-content a:hover {
+  color: #1e40af;
+}

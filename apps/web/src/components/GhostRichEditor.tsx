@@ -156,11 +156,21 @@ export function GhostRichEditor({
     const prev = editor.getAttributes('link').href as string | undefined;
     const url = window.prompt('Enter URL', prev ?? 'https://');
     if (url === null) return;
-    if (url.trim() === '') {
-      editor.chain().focus().unsetLink().run();
+    const trimmed = url.trim();
+    if (trimmed === '') {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
       return;
     }
-    editor.chain().focus().setLink({ href: url.trim() }).run();
+    const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    if (editor.state.selection.empty) {
+      editor
+        .chain()
+        .focus()
+        .insertContent(`<a href="${href}">${trimmed}</a>`)
+        .run();
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+    }
   };
 
   const runAndClose = (fn: () => void) => {
