@@ -17,6 +17,7 @@ interface StaticPageItem {
 
 export function AdminPagesPage() {
   const [pages, setPages] = useState<StaticPageItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT' | 'PUBLISHED' | 'TRASHED'>('ALL');
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<StaticPageItem | null>(null);
@@ -106,6 +107,8 @@ export function AdminPagesPage() {
     }
   };
 
+  const filteredPages = statusFilter === 'ALL' ? pages : pages.filter((p) => p.status === statusFilter);
+
   return (
     <AdminLayout>
       {toast && <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />}
@@ -123,14 +126,34 @@ export function AdminPagesPage() {
           </button>
         </div>
 
+        {/* Status filter tabs */}
+        <div className="mb-4 flex items-center gap-1 border-b border-[#E5EFF5]">
+          {(['ALL', 'DRAFT', 'PUBLISHED', 'TRASHED'] as const).map((tab) => {
+            const label = tab === 'ALL' ? 'All pages' : tab === 'DRAFT' ? 'Drafts' : tab === 'PUBLISHED' ? 'Published' : 'Trash';
+            const active = statusFilter === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+                  active ? 'border-[#15171A] text-[#15171A]' : 'border-transparent text-[#626D79] hover:text-[#15171A]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="overflow-hidden rounded-lg border border-[#E5EFF5] bg-white">
           {loading ? (
             <div className="px-5 py-10 text-center text-sm text-[#7C8B9A]">Loading pages...</div>
-          ) : pages.length === 0 ? (
-            <div className="px-5 py-12 text-center text-sm text-[#7C8B9A]">No pages yet. Create About, Contact, or Privacy pages.</div>
+          ) : filteredPages.length === 0 ? (
+            <div className="px-5 py-12 text-center text-sm text-[#7C8B9A]">No pages found.</div>
           ) : (
             <div className="divide-y divide-[#EEF2F6]">
-              {pages.map((p) => (
+              {filteredPages.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-[#F9FAFB]">
                   <div className="min-w-0 flex-1 cursor-pointer" onClick={() => openEdit(p)}>
                     <div className="text-[15px] font-semibold text-[#15171A]">{p.title}</div>
@@ -147,7 +170,12 @@ export function AdminPagesPage() {
                       <button type="button" onClick={() => handleAction(p.id, 'unpublish')} className="rounded px-2.5 py-1 text-xs font-medium text-[#626D79] hover:bg-[#F2F4F7]">Unpublish</button>
                     )}
                     {p.status === 'TRASHED' ? (
-                      <button type="button" onClick={() => handleAction(p.id, 'restore')} className="rounded px-2.5 py-1 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]">Restore</button>
+                      <>
+                        <button type="button" onClick={() => handleAction(p.id, 'restore')} className="rounded px-2.5 py-1 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]">Restore</button>
+                        <button type="button" onClick={() => handleDelete(p.id)} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-[#E53935] hover:bg-[#FFF5F5]">
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </button>
+                      </>
                     ) : (
                       <button type="button" onClick={() => handleAction(p.id, 'trash')} className="rounded px-2 py-1 text-xs text-[#E53935] hover:bg-[#FFF5F5]">Trash</button>
                     )}
