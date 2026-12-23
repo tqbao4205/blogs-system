@@ -9,7 +9,8 @@ export function HomePage() {
   const { isAuthenticated, logout } = useAuth();
   const [profile, setProfile] = useState<{ displayName: string; email: string; avatarUrl?: string | null } | null>(null);
   const [posts, setPosts] = useState<PostSummary[]>([]);
-  const [featuredPost, setFeaturedPost] = useState<PostSummary | null>(null);
+  const [featuredPosts, setFeaturedPosts] = useState<PostSummary[]>([]);
+  const [featuredIndex, setFeaturedIndex] = useState(0);
   const [tags, setTags] = useState<{ id: string; name: string; slug: string; postCount: number }[]>([]);
   const [selectedTag, setSelectedTag] = useState<string>('');
   const [page, setPage] = useState(1);
@@ -37,10 +38,21 @@ export function HomePage() {
     api.get<ApiResponse<{ id: string; name: string; slug: string; postCount: number }[]>>('/tags')
       .then((res) => setTags(res.data.data ?? []))
       .catch(() => setTags([]));
-    api.get<ApiResponse<PostSummary[]>>('/posts', { params: { featured: true, page: 1, limit: 1 } })
-      .then((res) => setFeaturedPost((res.data.data ?? [])[0] ?? null))
-      .catch(() => setFeaturedPost(null));
+    api.get<ApiResponse<PostSummary[]>>('/posts', { params: { featured: true, page: 1, limit: 5 } })
+      .then((res) => {
+        setFeaturedPosts(res.data.data ?? []);
+        setFeaturedIndex(0);
+      })
+      .catch(() => setFeaturedPosts([]));
   }, []);
+
+  useEffect(() => {
+    if (featuredPosts.length <= 1) return;
+    const timer = setInterval(() => {
+      setFeaturedIndex((prev) => (prev + 1) % featuredPosts.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [featuredPosts.length]);
 
   useEffect(() => {
     let active = true;
@@ -96,7 +108,7 @@ export function HomePage() {
     }
   };
 
-  const featured = !query.trim() && !selectedTag ? featuredPost : null;
+  const featured = !query.trim() && !selectedTag ? (featuredPosts[featuredIndex] ?? null) : null;
   const rest = featured ? posts.filter((p) => p.id !== featured.id) : posts;
 
   return (
@@ -231,6 +243,26 @@ export function HomePage() {
                     {featured.readingTimeMin} min read
                     {featured.publishedAt && ` · ${new Date(featured.publishedAt).toLocaleDateString()}`}
                   </p>
+                  {featuredPosts.length > 1 && (
+                    <div
+                      className="mt-5 flex items-center gap-2"
+                      onClick={(e) => e.preventDefault()}
+                    >
+                      {featuredPosts.map((fp, idx) => (
+                        <button
+                          key={fp.id}
+                          type="button"
+                          onClick={() => setFeaturedIndex(idx)}
+                          aria-label={`Show featured post ${idx + 1}`}
+                          className={`h-2 rounded-full transition-all ${
+                            idx === featuredIndex
+                              ? 'w-6 bg-[#15171A]'
+                              : 'w-2 bg-[#D0D7DE] hover:bg-[#9CA3AF]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </Link>
             )}
