@@ -68,6 +68,13 @@ export function PostDetailPage() {
           </article>
         )}
       </main>
+
+      <footer className="mt-16 border-t border-[#E5EFF5] py-8">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 text-xs text-[#7C8B9A]">
+          <span>© {new Date().getFullYear()} Blogs System</span>
+          <Link to="/" className="hover:text-[#15171A]">All stories</Link>
+        </div>
+      </footer>
     </div>
   );
 }

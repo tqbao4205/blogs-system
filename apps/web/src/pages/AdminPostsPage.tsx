@@ -123,21 +123,30 @@ export function AdminPostsPage() {
                     onClick={() => navigate(`/admin/posts/${post.id}`)}
                     className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#F9FAFB]"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-[15px] font-semibold text-[#15171A]">
-                          {post.title}
-                        </span>
-                        {post.featured && (
-                          <Star className="h-3.5 w-3.5 shrink-0 fill-[#F59E0B] text-[#F59E0B]" />
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#7C8B9A]">
-                        <span>{post.slug}</span>
-                        <span>•</span>
-                        <span>{post.readingTimeMin} min read</span>
-                        <span>•</span>
-                        <span>Updated {new Date(post.updatedAt).toLocaleDateString()}</span>
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                      {post.coverImageUrl && (
+                        <img
+                          src={post.coverImageUrl}
+                          alt=""
+                          className="hidden h-10 w-16 shrink-0 rounded object-cover sm:block"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-[15px] font-semibold text-[#15171A]">
+                            {post.title}
+                          </span>
+                          {post.featured && (
+                            <Star className="h-3.5 w-3.5 shrink-0 fill-[#F59E0B] text-[#F59E0B]" />
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#7C8B9A]">
+                          <span>{post.slug}</span>
+                          <span>•</span>
+                          <span>{post.readingTimeMin} min read</span>
+                          <span>•</span>
+                          <span>Updated {new Date(post.updatedAt).toLocaleDateString()}</span>
+                        </div>
                       </div>
                     </div>
 

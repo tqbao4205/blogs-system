@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { FileText, Image, Layout, ShieldCheck, Tag, Users, LogOut } from 'lucide-react';
+import { ExternalLink, FileText, Image, Layout, ShieldCheck, Tag, Users, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -47,6 +47,14 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        <Link
+          to="/"
+          target="_blank"
+          className="mb-1 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ghost-muted hover:bg-gray-50 hover:text-ghost-ink"
+        >
+          <ExternalLink className="h-4 w-4" />
+          View site
+        </Link>
         <button
           onClick={handleLogout}
           className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ghost-muted hover:bg-gray-50 hover:text-ghost-ink"

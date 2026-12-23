@@ -273,7 +273,15 @@ export function HomePage() {
                   ) : (
                     <div className="aspect-[16/10] w-full rounded-lg bg-[#F2F4F7]" />
                   )}
-                  <h2 className="mt-4 text-xl font-bold leading-snug tracking-tight group-hover:underline">
+                  {(() => {
+                    const primaryTag = tags.find((t) => post.tagIds?.includes(t.id));
+                    return primaryTag ? (
+                      <span className="mt-3.5 text-[11px] font-semibold uppercase tracking-wider text-[#30CF43]">
+                        {primaryTag.name}
+                      </span>
+                    ) : null;
+                  })()}
+                  <h2 className="mt-1.5 text-xl font-bold leading-snug tracking-tight group-hover:underline">
                     {post.title}
                   </h2>
                   {post.excerpt && (
