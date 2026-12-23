@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Eye,
   History,
   ImagePlus,
+  Monitor,
   PanelRight,
   RotateCcw,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
@@ -84,6 +87,9 @@ export function AdminPostEditorPage() {
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [toast, setToast] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null);
 
@@ -252,6 +258,25 @@ export function AdminPostEditorPage() {
     }
   };
 
+  const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+
+  // Debounced autosave (2.5s after stopping typing) for existing non-trashed posts
+  useEffect(() => {
+    if (!postId || status === 'TRASHED' || loading || !title.trim()) return;
+    const timer = setTimeout(async () => {
+      setAutosaveStatus('saving');
+      try {
+        await updatePost(postId, buildPayload());
+        setAutosaveStatus('saved');
+      } catch {
+        setAutosaveStatus('idle');
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, slug, excerpt, contentHtml, markdown, coverImageUrl, featured, metaTitle, metaDescription, selectedTagIds]);
+
   const toggleTag = (tagId: string) => {
     setSelectedTagIds((prev) =>
       prev.includes(tagId) ? prev.filter((t) => t !== tagId) : [...prev, tagId]
@@ -286,9 +311,23 @@ export function AdminPostEditorPage() {
           <span className="text-xs font-medium uppercase tracking-wide text-[#7C8B9A]">
             {status}
           </span>
+          {autosaveStatus === 'saving' && (
+            <span className="text-xs text-[#9CA3AF]">Saving...</span>
+          )}
+          {autosaveStatus === 'saved' && (
+            <span className="text-xs text-[#30CF43]">Saved</span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-[#626D79] transition hover:bg-[#F2F4F7] hover:text-[#15171A]"
+          >
+            <Eye className="h-4 w-4" />
+            Preview
+          </button>
           {status !== 'TRASHED' && (
             <button
               type="button"
@@ -412,6 +451,10 @@ export function AdminPostEditorPage() {
               onError={(msg) => setToast({ tone: 'danger', message: msg })}
               onSuccess={(msg) => setToast({ tone: 'success', message: msg })}
             />
+          </div>
+          {/* Subtle Ghost-style bottom-right word count */}
+          <div className="fixed bottom-4 right-8 z-20 rounded-full border border-[#E5EFF5] bg-white/90 px-3 py-1 text-xs text-[#7C8B9A] shadow-sm backdrop-blur-sm">
+            {wordCount} {wordCount === 1 ? 'word' : 'words'} · {readingMinutes} min read
           </div>
         </main>
 
@@ -599,6 +642,73 @@ export function AdminPostEditorPage() {
           </aside>
         )}
       </div>
+
+      {/* Ghost-style Preview modal (UC-33) */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#F2F4F7]">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#DDE1E5] bg-white px-5">
+            <span className="text-sm font-semibold text-[#15171A]">Post Preview</span>
+            <div className="flex items-center gap-1 rounded-md border border-[#E5EFF5] bg-[#F2F4F7] p-0.5">
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('desktop')}
+                className={`flex h-7 w-8 items-center justify-center rounded ${
+                  previewDevice === 'desktop' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#626D79]'
+                }`}
+                title="Desktop preview"
+              >
+                <Monitor className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('mobile')}
+                className={`flex h-7 w-8 items-center justify-center rounded ${
+                  previewDevice === 'mobile' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#626D79]'
+                }`}
+                title="Mobile preview"
+              >
+                <Smartphone className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-[#626D79] hover:bg-[#F2F4F7] hover:text-[#15171A]"
+              aria-label="Close preview"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-6">
+            <article
+              className={`mx-auto rounded-lg bg-white p-8 shadow-sm transition-all ${
+                previewDevice === 'mobile' ? 'max-w-[390px]' : 'max-w-3xl'
+              }`}
+            >
+              {coverImageUrl && (
+                <img
+                  src={coverImageUrl}
+                  alt={title}
+                  className="mb-6 max-h-96 w-full rounded-lg object-cover"
+                />
+              )}
+              <h1 className="text-3xl font-bold tracking-tight text-[#15171A]">
+                {title || 'Untitled'}
+              </h1>
+              <p className="mt-2 text-xs text-[#7C8B9A]">
+                {wordCount} words · {readingMinutes} min read
+              </p>
+              {excerpt && (
+                <p className="mt-4 text-lg leading-relaxed text-[#54666D]">{excerpt}</p>
+              )}
+              <div
+                className="ghost-editor mt-6 text-[17px] leading-relaxed text-[#394047]"
+                dangerouslySetInnerHTML={{ __html: contentHtml }}
+              />
+            </article>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

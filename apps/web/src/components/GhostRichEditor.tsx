@@ -83,6 +83,10 @@ export function GhostRichEditor({
     onUpdate: ({ editor: e }) => {
       onChange(e.getHTML(), e.getText());
       updatePlusPosition(e);
+      const text = e.state.selection.$from.parent.textContent;
+      if (text === '/') {
+        setPlusMenuOpen(true);
+      }
     },
     onSelectionUpdate: ({ editor: e }) => {
       updatePlusPosition(e);
@@ -158,6 +162,11 @@ export function GhostRichEditor({
   };
 
   const runAndClose = (fn: () => void) => {
+    const parentText = editor.state.selection.$from.parent.textContent;
+    if (parentText === '/') {
+      const { from } = editor.state.selection;
+      editor.chain().focus().deleteRange({ from: from - 1, to: from }).run();
+    }
     fn();
     setPlusMenuOpen(false);
   };
