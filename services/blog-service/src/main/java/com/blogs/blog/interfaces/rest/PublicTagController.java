@@ -1,7 +1,7 @@
 package com.blogs.blog.interfaces.rest;
 
 import com.blogs.blog.application.dto.tag.TagResult;
-import com.blogs.blog.application.service.TagApplicationService;
+import com.blogs.blog.application.tags.GetPublicTagsUseCase;
 import com.blogs.common.web.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,15 +20,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PublicTagController {
 
-    private final TagApplicationService tagApplicationService;
+    private final GetPublicTagsUseCase getPublicTagsUseCase;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<TagResult>>> listPublicTags() {
-        return ResponseEntity.ok(ApiResponse.ok(tagApplicationService.listPublicTags()));
+        return ResponseEntity.ok(ApiResponse.ok(getPublicTagsUseCase.listAll()));
     }
 
     @GetMapping("/{slug}")
     public ResponseEntity<ApiResponse<TagResult>> getPublicTagBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok(tagApplicationService.getPublicTagBySlug(slug)));
+        return ResponseEntity.ok(ApiResponse.ok(getPublicTagsUseCase.getBySlug(slug)));
     }
 }

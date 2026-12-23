@@ -1,7 +1,10 @@
 package com.blogs.blog.interfaces.rest;
 
 import com.blogs.blog.application.dto.tag.TagResult;
-import com.blogs.blog.application.service.TagApplicationService;
+import com.blogs.blog.application.tags.CreateTagUseCase;
+import com.blogs.blog.application.tags.DeleteTagUseCase;
+import com.blogs.blog.application.tags.ListAdminTagsUseCase;
+import com.blogs.blog.application.tags.UpdateTagUseCase;
 import com.blogs.blog.interfaces.rest.dto.tag.CreateTagRequest;
 import com.blogs.blog.interfaces.rest.dto.tag.UpdateTagRequest;
 import com.blogs.common.web.ApiResponse;
@@ -25,7 +28,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AdminTagController {
 
-    private final TagApplicationService tagApplicationService;
+    private final ListAdminTagsUseCase listAdminTagsUseCase;
+    private final CreateTagUseCase createTagUseCase;
+    private final UpdateTagUseCase updateTagUseCase;
+    private final DeleteTagUseCase deleteTagUseCase;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<TagResult>>> listTags(
@@ -34,13 +40,13 @@ public class AdminTagController {
             @RequestParam(name = "page", required = false, defaultValue = "1") int page,
             @RequestParam(name = "limit", required = false, defaultValue = "50") int limit
     ) {
-        List<TagResult> tags = tagApplicationService.listTagsForAdmin(query, sort, page, limit);
+        List<TagResult> tags = listAdminTagsUseCase.execute(query, sort, page, limit);
         return ResponseEntity.ok(ApiResponse.ok(tags));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<TagResult>> createTag(@Valid @RequestBody CreateTagRequest request) {
-        TagResult created = tagApplicationService.createTag(
+        TagResult created = createTagUseCase.execute(
                 request.name(),
                 request.slug(),
                 request.description()
@@ -53,7 +59,7 @@ public class AdminTagController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateTagRequest request
     ) {
-        TagResult updated = tagApplicationService.updateTag(
+        TagResult updated = updateTagUseCase.execute(
                 id,
                 request.name(),
                 request.slug(),
@@ -64,7 +70,7 @@ public class AdminTagController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteTag(@PathVariable UUID id) {
-        tagApplicationService.deleteTag(id);
+        deleteTagUseCase.execute(id);
         return ResponseEntity.ok(ApiResponse.okMessage("Tag deleted successfully"));
     }
 }
