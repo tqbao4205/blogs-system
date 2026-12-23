@@ -93,7 +93,8 @@ export function HomePage() {
         if (active) setLoading(false);
       }
     };
-    const timer = setTimeout(() => void load(), 250);
+    const delay = query.trim() ? 250 : 0;
+    const timer = setTimeout(() => void load(), delay);
     return () => {
       active = false;
       clearTimeout(timer);
