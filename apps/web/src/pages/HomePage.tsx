@@ -227,15 +227,15 @@ export function HomePage() {
                 ) : (
                   <div className="aspect-[16/10] w-full rounded-xl bg-[#F2F4F7]" />
                 )}
-                <div>
+                <div className="flex min-h-[240px] flex-col justify-center">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#30CF43]">
                     Featured
                   </span>
-                  <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight group-hover:underline md:text-4xl">
+                  <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight group-hover:underline md:text-4xl">
                     {featured.title}
                   </h1>
                   {featured.excerpt && (
-                    <p className="mt-4 text-base leading-relaxed text-[#54666D]">
+                    <p className="mt-4 line-clamp-3 text-base leading-relaxed text-[#54666D]">
                       {featured.excerpt}
                     </p>
                   )}
