@@ -43,38 +43,48 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen bg-white text-[#15171A]">
-      {/* Minimal Ghost-style top navbar */}
-      <header className="border-b border-[#E5EFF5]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link to="/" className="text-xl font-bold tracking-tight">
-            Blogs System
-          </Link>
-          <div className="flex items-center gap-4">
+      {/* Ghost Source-style 2-zone header: Brand + Pages left, Search + Actions right */}
+      <header className="sticky top-0 z-30 border-b border-[#E5EFF5] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6">
+          <div className="flex min-w-0 items-center gap-8">
+            <Link to="/" className="shrink-0 text-xl font-bold tracking-tight text-[#15171A]">
+              Blogs System
+            </Link>
+            {navPages.length > 0 && (
+              <nav className="hidden items-center gap-6 md:flex">
+                {navPages.map((p) => (
+                  <Link
+                    key={p.slug}
+                    to={`/pages/${p.slug}`}
+                    className="whitespace-nowrap text-[14px] font-medium text-[#54666D] transition hover:text-[#15171A]"
+                  >
+                    {p.title}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
             <div className="relative hidden sm:block">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7C8B9A]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7C8B9A]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search posts..."
-                className="h-9 w-56 rounded-full border border-[#E5EFF5] bg-[#F9FAFB] pl-8 pr-3 text-sm outline-none transition focus:border-[#15171A] focus:bg-white"
+                className="h-9 w-52 rounded-full border border-[#E5EFF5] bg-[#F9FAFB] pl-8 pr-3 text-sm outline-none transition focus:border-[#15171A] focus:bg-white"
               />
             </div>
-            {navPages.map((p) => (
-              <Link
-                key={p.slug}
-                to={`/pages/${p.slug}`}
-                className="hidden text-sm font-medium text-[#626D79] hover:text-[#15171A] md:inline"
-              >
-                {p.title}
-              </Link>
-            ))}
-            <Link to="/auth/login" className="text-sm font-medium text-[#626D79] hover:text-[#15171A]">
+            <Link
+              to="/auth/login"
+              className="whitespace-nowrap px-2 text-sm font-medium text-[#54666D] transition hover:text-[#15171A]"
+            >
               Sign in
             </Link>
             <Link
               to="/admin/posts"
-              className="rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
+              className="whitespace-nowrap rounded-full bg-[#15171A] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2A2E33]"
             >
               Write
             </Link>
