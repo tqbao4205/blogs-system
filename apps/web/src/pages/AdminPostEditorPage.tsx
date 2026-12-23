@@ -95,14 +95,16 @@ export function AdminPostEditorPage() {
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const lastSavedSnapshotRef = useRef<string>('');
+  const loadedIdRef = useRef<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       const tags = await fetchAdminTags({ limit: 100 });
       setAllTags(tags);
-      if (id && id !== postId) {
+      if (id && id !== loadedIdRef.current) {
         setLoading(true);
         const [post, revs] = await Promise.all([fetchAdminPost(id), fetchPostRevisions(id)]);
+        loadedIdRef.current = post.id;
         setPostId(post.id);
         setStatus(post.status);
         setTitle(post.title);
@@ -163,6 +165,7 @@ export function AdminPostEditorPage() {
     try {
       if (!postId) {
         const created = await createPost(buildPayload());
+        loadedIdRef.current = created.id;
         setPostId(created.id);
         setStatus(created.status);
         setSlug(created.slug);
