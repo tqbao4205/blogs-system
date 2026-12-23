@@ -5,6 +5,7 @@ import { api, type ApiResponse } from '../lib/api';
 import { bookmarkApi } from '../lib/bookmarkApi';
 import { useAuth } from '../context/AuthContext';
 import type { PostDetail } from '../lib/postApi';
+import { CommentsSection } from '../components/CommentsSection';
 
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -120,6 +121,7 @@ export function PostDetailPage() {
               className="ghost-content mt-8"
               dangerouslySetInnerHTML={{ __html: post.contentHtml }}
             />
+            <CommentsSection postId={post.id} />
           </article>
         )}
       </main>

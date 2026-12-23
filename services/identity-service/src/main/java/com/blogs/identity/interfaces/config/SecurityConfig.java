@@ -39,6 +39,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/oauth/**", "/api/v1/authors/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/authors/batch").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

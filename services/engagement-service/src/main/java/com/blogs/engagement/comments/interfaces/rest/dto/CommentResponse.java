@@ -14,6 +14,8 @@ public record CommentResponse(
         UUID id,
         UUID postId,
         UUID authorId,
+        String authorName,
+        String authorAvatar,
         UUID parentId,
         String content,
         CommentStatus status,
@@ -22,9 +24,16 @@ public record CommentResponse(
         List<CommentResponse> replies
 ) {
     /**
-     * Ánh xạ đệ quy từ CommentResult sang CommentResponse.
+     * Ánh xạ đệ quy từ CommentResult sang CommentResponse (không kèm thông tin author).
      */
     public static CommentResponse from(CommentResult result) {
+        return from(result, null, null);
+    }
+
+    /**
+     * Ánh xạ đệ quy từ CommentResult sang CommentResponse kèm tên và avatar người bình luận.
+     */
+    public static CommentResponse from(CommentResult result, String authorName, String authorAvatar) {
         List<CommentResponse> replyResponses = result.replies().stream()
                 .map(CommentResponse::from)
                 .toList();
@@ -32,6 +41,8 @@ public record CommentResponse(
                 result.id(),
                 result.postId(),
                 result.authorId(),
+                authorName,
+                authorAvatar,
                 result.parentId(),
                 result.content(),
                 result.status(),

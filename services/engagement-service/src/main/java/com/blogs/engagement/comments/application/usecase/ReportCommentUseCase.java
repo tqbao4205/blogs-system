@@ -30,8 +30,11 @@ public class ReportCommentUseCase {
      */
     @Transactional
     public CommentReportResult execute(UUID commentId, UUID reporterId, String reason) {
-        commentRepository.findById(commentId)
+        var comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
+        if (comment.getAuthorId().equals(reporterId)) {
+            throw new IllegalArgumentException("You cannot report your own comment");
+        }
 
         CommentReport report = CommentReport.create(commentId, reporterId, reason, Instant.now());
         CommentReport saved = commentReportRepository.save(report);

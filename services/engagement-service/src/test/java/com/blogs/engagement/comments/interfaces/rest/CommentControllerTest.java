@@ -1,6 +1,7 @@
 package com.blogs.engagement.comments.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
+import com.blogs.engagement.comments.application.port.AuthorProfilePort;
 import com.blogs.engagement.comments.application.query.CommentReportResult;
 import com.blogs.engagement.comments.application.query.CommentResult;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
@@ -10,6 +11,7 @@ import com.blogs.engagement.comments.application.usecase.ReportCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.UpdateCommentUseCase;
 import com.blogs.engagement.comments.domain.model.CommentStatus;
 import com.blogs.engagement.comments.domain.model.ReportStatus;
+import com.blogs.engagement.comments.domain.repository.CommentReportRepository;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentReportResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CreateCommentRequest;
@@ -44,6 +46,10 @@ class CommentControllerTest {
     private DeleteCommentUseCase deleteCommentUseCase;
     @Mock
     private ReportCommentUseCase reportCommentUseCase;
+    @Mock
+    private AuthorProfilePort authorProfilePort;
+    @Mock
+    private CommentReportRepository commentReportRepository;
 
     private Jwt jwtFor(UUID userId) {
         return Jwt.withTokenValue("token")
@@ -59,7 +65,9 @@ class CommentControllerTest {
                 createCommentUseCase,
                 updateCommentUseCase,
                 deleteCommentUseCase,
-                reportCommentUseCase
+                reportCommentUseCase,
+                authorProfilePort,
+                commentReportRepository
         );
 
         UUID postId = UUID.randomUUID();
@@ -71,6 +79,9 @@ class CommentControllerTest {
         CommentReportResult report = new CommentReportResult(UUID.randomUUID(), commentId, userId, "Spam", ReportStatus.OPEN, now);
 
         when(listPostCommentsUseCase.execute(postId)).thenReturn(List.of(comment));
+        when(authorProfilePort.getByIds(List.of(userId))).thenReturn(
+                java.util.Map.of(userId, new AuthorProfilePort.AuthorProfile(userId, "Alice", null))
+        );
         when(createCommentUseCase.execute(postId, userId, null, "Hello")).thenReturn(comment);
         when(updateCommentUseCase.execute(commentId, userId, "Updated")).thenReturn(comment);
         when(reportCommentUseCase.execute(commentId, userId, "Spam")).thenReturn(report);

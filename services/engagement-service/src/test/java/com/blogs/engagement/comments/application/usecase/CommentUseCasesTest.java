@@ -163,6 +163,10 @@ class CommentUseCasesTest {
         assertThat(report.status()).isEqualTo(ReportStatus.OPEN);
         assertThat(report.reason()).isEqualTo("Spam");
 
+        assertThatThrownBy(() -> useCase.execute(comment.getId(), authorId, "Self report"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("own comment");
+
         UUID missingId = UUID.randomUUID();
         when(commentRepository.findById(missingId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> useCase.execute(missingId, reporterId, "Spam"))

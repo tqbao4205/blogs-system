@@ -7,6 +7,9 @@ import com.blogs.engagement.comments.infrastructure.persistence.repository.Sprin
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.UUID;
+
 /**
  * Adapter cài đặt CommentReportRepository ở tầng Infrastructure bằng Spring Data JPA.
  */
@@ -38,5 +41,13 @@ public class CommentReportRepositoryAdapter implements CommentReportRepository {
                 saved.getStatus(),
                 saved.getCreatedAt()
         );
+    }
+
+    /**
+     * Lấy danh sách commentId mà người dùng này đã từng báo cáo.
+     */
+    @Override
+    public List<UUID> findReportedCommentIdsByReporterId(UUID reporterId) {
+        return springDataRepository.findReportedCommentIdsByReporterId(reporterId);
     }
 }

@@ -3,11 +3,13 @@ package com.blogs.engagement.comments.interfaces.rest;
 import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.comments.application.query.CommentReportResult;
 import com.blogs.engagement.comments.application.query.CommentResult;
+import com.blogs.engagement.comments.application.port.AuthorProfilePort;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.DeleteCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
 import com.blogs.engagement.comments.application.usecase.ReportCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.UpdateCommentUseCase;
+import com.blogs.engagement.comments.domain.repository.CommentReportRepository;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentReportResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CreateCommentRequest;
@@ -50,14 +52,54 @@ public class CommentController {
     private final DeleteCommentUseCase deleteCommentUseCase;
     /** Use case UC-25: báo cáo bình luận vi phạm. */
     private final ReportCommentUseCase reportCommentUseCase;
+    /** Port lấy tên và avatar người bình luận từ identity-service (có cache Redis). */
+    private final AuthorProfilePort authorProfilePort;
+    /** Repository lấy danh sách bình luận người dùng hiện tại đã báo cáo. */
+    private final CommentReportRepository commentReportRepository;
 
     /**
      * UC-21: Lấy danh sách bình luận 2 cấp đang hiển thị công khai của một bài viết.
      */
     @GetMapping("/posts/{postId}/comments")
     public ResponseEntity<ApiResponse<List<CommentResponse>>> listPostComments(@PathVariable UUID postId) {
-        List<CommentResponse> items = listPostCommentsUseCase.execute(postId).stream()
-                .map(CommentResponse::from)
+        List<CommentResult> tree = listPostCommentsUseCase.execute(postId);
+        // Gom toàn bộ authorId (cả gốc lẫn reply) để batch lookup 1 lần duy nhất
+        var authorIds = tree.stream()
+                .flatMap(root -> java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(root.authorId()),
+                        root.replies().stream().map(CommentResult::authorId)
+                ))
+                .distinct()
+                .toList();
+        var profiles = authorProfilePort.getByIds(authorIds);
+
+        List<CommentResponse> items = tree.stream()
+                .map(root -> {
+                    var rp = profiles.get(root.authorId());
+                    List<CommentResponse> replies = root.replies().stream()
+                            .map(reply -> {
+                                var rpp = profiles.get(reply.authorId());
+                                return CommentResponse.from(
+                                        reply,
+                                        rpp != null ? rpp.displayName() : null,
+                                        rpp != null ? rpp.avatarUrl() : null
+                                );
+                            })
+                            .toList();
+                    return new CommentResponse(
+                            root.id(),
+                            root.postId(),
+                            root.authorId(),
+                            rp != null ? rp.displayName() : null,
+                            rp != null ? rp.avatarUrl() : null,
+                            root.parentId(),
+                            root.content(),
+                            root.status(),
+                            root.createdAt(),
+                            root.updatedAt(),
+                            replies
+                    );
+                })
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok("Comments retrieved", items));
     }
@@ -110,6 +152,16 @@ public class CommentController {
         UUID userId = UUID.fromString(jwt.getSubject());
         deleteCommentUseCase.execute(id, userId);
         return ResponseEntity.ok(ApiResponse.ok("Comment deleted", null));
+    }
+
+    /**
+     * Lấy danh sách commentId mà người dùng hiện tại đã từng báo cáo (để giữ trạng thái Reported khi reload).
+     */
+    @GetMapping("/comments/my-reports")
+    public ResponseEntity<ApiResponse<List<UUID>>> listMyReportedComments(@AuthenticationPrincipal Jwt jwt) {
+        UUID reporterId = UUID.fromString(jwt.getSubject());
+        return ResponseEntity.ok(ApiResponse.ok("Reported comments retrieved",
+                commentReportRepository.findReportedCommentIdsByReporterId(reporterId)));
     }
 
     /**
