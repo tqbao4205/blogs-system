@@ -212,60 +212,71 @@ export function HomePage() {
           </div>
         ) : (
           <>
-            {/* Featured hero post at top */}
-            {featured && (
-              <Link
-                key={featured.id}
-                to={`/posts/${featured.slug}`}
-                className="group mb-12 grid gap-8 overflow-hidden transition-opacity duration-500 md:grid-cols-2 md:items-center"
-              >
-                {featured.coverImageUrl ? (
-                  <img
-                    src={featured.coverImageUrl}
-                    alt={featured.title}
-                    className="aspect-[16/10] w-full rounded-xl object-cover transition group-hover:opacity-95"
-                  />
-                ) : (
-                  <div className="aspect-[16/10] w-full rounded-xl bg-[#F2F4F7]" />
-                )}
-                <div className="flex min-h-[240px] flex-col justify-center">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#30CF43]">
-                    Featured
-                  </span>
-                  <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight group-hover:underline md:text-4xl">
-                    {featured.title}
-                  </h1>
-                  {featured.excerpt && (
-                    <p className="mt-4 line-clamp-3 text-base leading-relaxed text-[#54666D]">
-                      {featured.excerpt}
-                    </p>
-                  )}
-                  <p className="mt-5 text-xs text-[#7C8B9A]">
-                    {featured.readingTimeMin} min read
-                    {featured.publishedAt && ` · ${new Date(featured.publishedAt).toLocaleDateString()}`}
-                  </p>
-                  {featuredPosts.length > 1 && (
-                    <div
-                      className="mt-5 flex items-center gap-2"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      {featuredPosts.map((fp, idx) => (
-                        <button
-                          key={fp.id}
-                          type="button"
-                          onClick={() => setFeaturedIndex(idx)}
-                          aria-label={`Show featured post ${idx + 1}`}
-                          className={`h-2 rounded-full transition-all ${
-                            idx === featuredIndex
-                              ? 'w-6 bg-[#15171A]'
-                              : 'w-2 bg-[#D0D7DE] hover:bg-[#9CA3AF]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
+            {/* Smooth 60fps CSS crossfade Featured Carousel */}
+            {featuredPosts.length > 0 && !query.trim() && !selectedTag && (
+              <div className="relative mb-12">
+                <div className="relative min-h-[300px] md:min-h-[340px]">
+                  {featuredPosts.map((fp, idx) => {
+                    const active = idx === featuredIndex;
+                    return (
+                      <Link
+                        key={fp.id}
+                        to={`/posts/${fp.slug}`}
+                        aria-hidden={!active}
+                        className={`group grid gap-8 overflow-hidden transition-all duration-700 ease-in-out md:grid-cols-2 md:items-center ${
+                          active
+                            ? 'relative z-10 opacity-100'
+                            : 'pointer-events-none absolute inset-0 z-0 opacity-0'
+                        }`}
+                      >
+                        {fp.coverImageUrl ? (
+                          <img
+                            src={fp.coverImageUrl}
+                            alt={fp.title}
+                            className="aspect-[16/10] w-full rounded-xl object-cover transition-transform duration-700 group-hover:scale-[1.01]"
+                          />
+                        ) : (
+                          <div className="aspect-[16/10] w-full rounded-xl bg-[#F2F4F7]" />
+                        )}
+                        <div className="flex min-h-[240px] flex-col justify-center">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[#30CF43]">
+                            Featured
+                          </span>
+                          <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight group-hover:underline md:text-4xl">
+                            {fp.title}
+                          </h1>
+                          {fp.excerpt && (
+                            <p className="mt-4 line-clamp-3 text-base leading-relaxed text-[#54666D]">
+                              {fp.excerpt}
+                            </p>
+                          )}
+                          <p className="mt-5 text-xs text-[#7C8B9A]">
+                            {fp.readingTimeMin} min read
+                            {fp.publishedAt && ` · ${new Date(fp.publishedAt).toLocaleDateString()}`}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
-              </Link>
+                {featuredPosts.length > 1 && (
+                  <div className="mt-4 flex items-center justify-center gap-2 md:justify-end">
+                    {featuredPosts.map((fp, idx) => (
+                      <button
+                        key={fp.id}
+                        type="button"
+                        onClick={() => setFeaturedIndex(idx)}
+                        aria-label={`Show featured post ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          idx === featuredIndex
+                            ? 'w-6 bg-[#15171A]'
+                            : 'w-2 bg-[#D0D7DE] hover:bg-[#9CA3AF]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Scalable topic filter dropdown (works cleanly even with 100+ tags) */}
