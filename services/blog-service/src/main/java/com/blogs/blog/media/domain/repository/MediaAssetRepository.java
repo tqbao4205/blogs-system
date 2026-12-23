@@ -18,4 +18,7 @@ public interface MediaAssetRepository {
     void deleteById(UUID id);
 
     List<MediaAsset> findAll(String query, int page, int limit);
+
+    default void attachToPost(UUID mediaId, UUID postId) {
+    }
 }

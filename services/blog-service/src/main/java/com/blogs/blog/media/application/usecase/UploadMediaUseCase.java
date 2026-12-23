@@ -63,6 +63,9 @@ public class UploadMediaUseCase {
         String url = mediaStoragePort.upload(objectKey, data, safeContentType);
         MediaAsset asset = MediaAsset.create(uploaderId, originalFileName, objectKey, url, safeContentType, sizeBytes, altText, now);
         MediaAsset saved = mediaAssetRepository.save(asset);
+        if (postId != null) {
+            mediaAssetRepository.attachToPost(saved.getId(), postId);
+        }
         return MediaAssetResult.from(saved);
     }
 

@@ -53,6 +53,14 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
                 .toList();
     }
 
+    @Override
+    public void attachToPost(UUID mediaId, UUID postId) {
+        repository.findById(mediaId).ifPresent(entity -> {
+            entity.setPostId(postId);
+            repository.save(entity);
+        });
+    }
+
     private MediaAsset toDomain(MediaAssetJpaEntity e) {
         return new MediaAsset(
                 e.getId(),
