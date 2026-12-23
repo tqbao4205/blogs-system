@@ -206,6 +206,21 @@ export function AdminTagsPage() {
           </div>
         </div>
 
+        {/* Quick stats */}
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { label: 'Total tags', value: tags.length },
+            { label: 'Used in posts', value: tags.filter((t) => t.postCount > 0).length },
+            { label: 'Unused tags', value: tags.filter((t) => t.postCount === 0).length },
+            { label: 'Tagged posts', value: tags.reduce((sum, t) => sum + t.postCount, 0) },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-lg border border-[#E5EFF5] bg-white px-4 py-3.5">
+              <div className="text-xs font-medium text-[#7C8B9A]">{stat.label}</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-[#15171A]">{stat.value}</div>
+            </div>
+          ))}
+        </div>
+
         {/* Hairline Ghost list table */}
         <div className="overflow-hidden rounded-lg border border-[#E5EFF5] bg-white">
           <table className="w-full border-collapse text-left">
