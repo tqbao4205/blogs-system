@@ -37,4 +37,16 @@ public interface PostRepository {
      * Tìm các bài viết hẹn giờ đã đến hạn xuất bản (UC-71).
      */
     List<Post> findDueScheduledPosts(Instant now);
+
+    /**
+     * UC-01 & UC-03: Lấy danh sách bài viết công khai đã xuất bản (PUBLISHED).
+     */
+    List<Post> findPublicPosts(UUID tagId, Boolean featured, int page, int limit);
+
+    long countPublicPosts(UUID tagId, Boolean featured);
+
+    /**
+     * UC-06: Tìm kiếm bài viết PUBLISHED bằng PostgreSQL Full-Text Search.
+     */
+    List<Post> searchPublicPosts(String query, int page, int limit);
 }

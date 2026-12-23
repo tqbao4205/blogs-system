@@ -12,12 +12,16 @@ import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
 import { AdminTagsPage } from './pages/AdminTagsPage';
 import { AdminPostsPage } from './pages/AdminPostsPage';
 import { AdminPostEditorPage } from './pages/AdminPostEditorPage';
+import { HomePage } from './pages/HomePage';
+import { PostDetailPage } from './pages/PostDetailPage';
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/posts/:slug" element={<PostDetailPage />} />
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage isAdmin />} />
           <Route path="/auth/register" element={<RegisterPage />} />

@@ -63,4 +63,45 @@ public interface SpringDataPostRepository extends JpaRepository<PostJpaEntity, U
             ORDER BY p.scheduledAt ASC
             """)
     List<PostJpaEntity> findDueScheduledPosts(@Param("now") Instant now);
+
+    @Query("""
+            SELECT DISTINCT p FROM PostJpaEntity p
+            LEFT JOIN p.tagIds t
+            WHERE p.status = 'PUBLISHED'
+              AND (:tagId IS NULL OR t = :tagId)
+              AND (:featured IS NULL OR p.featured = :featured)
+            ORDER BY p.publishedAt DESC
+            """)
+    List<PostJpaEntity> findPublicPosts(
+            @Param("tagId") UUID tagId,
+            @Param("featured") Boolean featured,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT COUNT(DISTINCT p) FROM PostJpaEntity p
+            LEFT JOIN p.tagIds t
+            WHERE p.status = 'PUBLISHED'
+              AND (:tagId IS NULL OR t = :tagId)
+              AND (:featured IS NULL OR p.featured = :featured)
+            """)
+    long countPublicPosts(
+            @Param("tagId") UUID tagId,
+            @Param("featured") Boolean featured
+    );
+
+    @Query(value = """
+            SELECT p.* FROM posts p
+            WHERE p.status = 'PUBLISHED'
+              AND (p.search_vector @@ plainto_tsquery('english', :q)
+                   OR LOWER(p.title) LIKE LOWER(CONCAT('%', :q, '%')))
+            ORDER BY ts_rank(p.search_vector, plainto_tsquery('english', :q)) DESC,
+                     p.published_at DESC
+            LIMIT :limit OFFSET :offset
+            """, nativeQuery = true)
+    List<PostJpaEntity> searchPublicPosts(
+            @Param("q") String query,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
 }

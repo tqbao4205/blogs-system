@@ -35,9 +35,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus", "/actuator/metrics").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/tags/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/posts/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pages/**").permitAll()
                         .requestMatchers("/api/v1/admin/tags/**").hasAuthority("tag:write")
                         .requestMatchers("/api/v1/admin/posts/**").hasAuthority("post:write")
                         .requestMatchers("/api/v1/admin/media/**").hasAuthority("media:write")
+                        .requestMatchers("/api/v1/admin/pages/**").hasAuthority("page:write")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

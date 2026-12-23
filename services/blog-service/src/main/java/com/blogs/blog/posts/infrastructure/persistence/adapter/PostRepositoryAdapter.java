@@ -77,4 +77,26 @@ public class PostRepositoryAdapter implements PostRepository {
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Post> findPublicPosts(UUID tagId, Boolean featured, int page, int limit) {
+        return springDataPostRepository.findPublicPosts(tagId, featured, PageRequest.of(page - 1, limit))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public long countPublicPosts(UUID tagId, Boolean featured) {
+        return springDataPostRepository.countPublicPosts(tagId, featured);
+    }
+
+    @Override
+    public List<Post> searchPublicPosts(String query, int page, int limit) {
+        String safeQuery = query == null ? "" : query.trim();
+        return springDataPostRepository.searchPublicPosts(safeQuery, limit, (page - 1) * limit)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
 }
