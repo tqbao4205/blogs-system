@@ -100,7 +100,7 @@ export function AdminPostEditorPage() {
     try {
       const tags = await fetchAdminTags({ limit: 100 });
       setAllTags(tags);
-      if (id) {
+      if (id && id !== postId) {
         setLoading(true);
         const [post, revs] = await Promise.all([fetchAdminPost(id), fetchPostRevisions(id)]);
         setPostId(post.id);
