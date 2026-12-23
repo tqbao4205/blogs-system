@@ -4,8 +4,10 @@ import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.comments.application.query.CommentResult;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
+import com.blogs.engagement.comments.application.usecase.UpdateCommentUseCase;
 import com.blogs.engagement.comments.interfaces.rest.dto.CommentResponse;
 import com.blogs.engagement.comments.interfaces.rest.dto.CreateCommentRequest;
+import com.blogs.engagement.comments.interfaces.rest.dto.UpdateCommentRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,6 +38,8 @@ public class CommentController {
     private final ListPostCommentsUseCase listPostCommentsUseCase;
     /** Use case UC-22: tạo bình luận mới / reply cấp 2 và phát realtime qua WebSocket. */
     private final CreateCommentUseCase createCommentUseCase;
+    /** Use case UC-23: chỉnh sửa bình luận chính chủ và phát realtime qua WebSocket. */
+    private final UpdateCommentUseCase updateCommentUseCase;
 
     /**
      * UC-21: Lấy danh sách bình luận 2 cấp đang hiển thị công khai của một bài viết.
@@ -66,5 +71,20 @@ public class CommentController {
         );
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created("Comment created", CommentResponse.from(result)));
+    }
+
+    /**
+     * UC-23: Chỉnh sửa nội dung bình luận chính chủ.
+     */
+    @PutMapping("/comments/{id}")
+    @PreAuthorize("hasAuthority('comment:write')")
+    public ResponseEntity<ApiResponse<CommentResponse>> updateComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateCommentRequest request
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        CommentResult result = updateCommentUseCase.execute(id, userId, request.content());
+        return ResponseEntity.ok(ApiResponse.ok("Comment updated", CommentResponse.from(result)));
     }
 }

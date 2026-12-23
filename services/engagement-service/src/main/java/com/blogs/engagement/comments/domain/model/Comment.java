@@ -74,6 +74,17 @@ public final class Comment {
     }
 
     /**
+     * Trả về bản sao Comment với nội dung mới và thời điểm cập nhật mới (immutable domain model).
+     */
+    public Comment withContent(String newContent, Instant now) {
+        String trimmed = newContent == null ? "" : newContent.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Comment content must not be blank");
+        }
+        return new Comment(id, postId, authorId, parentId, trimmed, status, createdAt, now);
+    }
+
+    /**
      * Kiểm tra bình luận này có phải là bình luận gốc (cấp 1) hay không.
      */
     public boolean isRoot() {
