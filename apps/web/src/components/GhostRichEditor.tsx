@@ -260,46 +260,8 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
       </div>
 
-      {/* Body text aligned flush with Post title; '+' button floats in the left gutter */}
-      <div ref={editorWrapRef} className="relative">
-        {showPlus && (
-          <div className="absolute -left-11 z-20 transition-[top] duration-100" style={{ top: plusTop }}>
-            <button
-              type="button"
-              onClick={() => setPlusMenuOpen((v) => !v)}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                plusMenuOpen
-                  ? 'rotate-45 border-[#15171A] bg-[#15171A] text-white'
-                  : 'border-[#C5D2D9] bg-white text-[#626D79] hover:border-[#15171A] hover:text-[#15171A]'
-              }`}
-              aria-label="Add card"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-
-            {plusMenuOpen && (
-              <div className="mt-2 w-60 overflow-hidden rounded-lg border border-[#E5EFF5] bg-white py-1.5 shadow-xl">
-                {cardItems.map(({ label, desc, icon: Icon, action }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={action}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-[#F2F4F7]"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E5EFF5] bg-white text-[#15171A]">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171A]">{label}</div>
-                      <div className="truncate text-[11px] text-[#7C8B9A]">{desc}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
+      {/* Body text aligned flush with Post title */}
+      <div className="relative">
         <EditorContent editor={editor} />
       </div>
     </div>
