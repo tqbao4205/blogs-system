@@ -87,6 +87,7 @@ export function AdminPostEditorPage() {
   const [allTags, setAllTags] = useState<TagItem[]>([]);
   const [revisions, setRevisions] = useState<PostRevisionItem[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [settingsTab, setSettingsTab] = useState<'general' | 'seo' | 'history'>('general');
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -519,184 +520,230 @@ export function AdminPostEditorPage() {
           </div>
         </main>
 
-        {/* Right Ghost-style Post Settings sidebar */}
+        {/* Right Ghost-style 3-tab Post Settings sidebar */}
         {settingsOpen && (
-          <aside className="w-80 shrink-0 overflow-y-auto border-l border-[#E5EFF5] bg-[#FBFCFD] p-5">
-            <h2 className="mb-5 text-sm font-bold text-[#15171A]">Post settings</h2>
+          <aside className="flex w-80 shrink-0 flex-col border-l border-[#E5EFF5] bg-[#FBFCFD]">
+            <div className="flex border-b border-[#E5EFF5] px-2 pt-2">
+              {([
+                { key: 'general', label: 'General' },
+                { key: 'seo', label: 'SEO & Schedule' },
+                { key: 'history', label: `History${revisions.length ? ` (${revisions.length})` : ''}` },
+              ] as const).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setSettingsTab(t.key)}
+                  className={`flex-1 border-b-2 px-1 py-2.5 text-xs font-semibold transition ${
+                    settingsTab === t.key
+                      ? 'border-[#15171A] text-[#15171A]'
+                      : 'border-transparent text-[#7C8B9A] hover:text-[#15171A]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-            <div className="space-y-5 text-sm">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#15171A]">Post URL</label>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    setSlug(e.target.value);
-                  }}
-                  placeholder="post-slug"
-                  className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
-                />
-                <p className="mt-1 text-[11px] text-[#7C8B9A]">
-                  /posts/{toSlugPreview(slug || title) || 'post-slug'}
-                </p>
-              </div>
+            <div className="flex-1 space-y-5 overflow-y-auto p-5 text-sm">
+              {settingsTab === 'general' && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#15171A]">Post URL</label>
+                    <input
+                      type="text"
+                      value={slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setSlug(e.target.value);
+                      }}
+                      placeholder="post-slug"
+                      className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                    />
+                    <p className="mt-1 text-[11px] text-[#7C8B9A]">
+                      /posts/{toSlugPreview(slug || title) || 'post-slug'}
+                    </p>
+                  </div>
 
-              <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-semibold text-[#15171A]">Excerpt</span>
-                  <span className="text-[#7C8B9A]">{excerpt.length}/500</span>
-                </div>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={excerpt}
-                  onChange={(e) => setExcerpt(e.target.value)}
-                  placeholder="Short summary for cards & SEO..."
-                  className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
-                />
-              </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-xs">
+                      <span className="font-semibold text-[#15171A]">Excerpt</span>
+                      <span className="text-[#7C8B9A]">{excerpt.length}/500</span>
+                    </div>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={excerpt}
+                      onChange={(e) => setExcerpt(e.target.value)}
+                      placeholder="Short summary for cards & SEO..."
+                      className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                    />
+                  </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#15171A]">Tags</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {allTags.length === 0 ? (
-                    <span className="text-xs text-[#7C8B9A]">No tags yet.</span>
-                  ) : (
-                    allTags.map((tag) => {
-                      const active = selectedTagIds.includes(tag.id);
-                      return (
-                        <button
-                          key={tag.id}
-                          type="button"
-                          onClick={() => toggleTag(tag.id)}
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
-                            active
-                              ? 'bg-[#15171A] text-white'
-                              : 'border border-[#DDE1E5] bg-white text-[#626D79] hover:border-[#15171A]'
-                          }`}
-                        >
-                          {tag.name}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#15171A]">Tags</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {allTags.length === 0 ? (
+                        <span className="text-xs text-[#7C8B9A]">No tags yet.</span>
+                      ) : (
+                        allTags.map((tag) => {
+                          const active = selectedTagIds.includes(tag.id);
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              onClick={() => toggleTag(tag.id)}
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
+                                active
+                                  ? 'bg-[#15171A] text-white'
+                                  : 'border border-[#DDE1E5] bg-white text-[#626D79] hover:border-[#15171A]'
+                              }`}
+                            >
+                              {tag.name}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
 
-              <label className="flex items-center justify-between text-xs font-semibold text-[#15171A]">
-                Feature this post
-                <input
-                  type="checkbox"
-                  checked={featured}
-                  onChange={(e) => setFeatured(e.target.checked)}
-                  className="h-4 w-4 accent-[#15171A]"
-                />
-              </label>
-
-              {status !== 'TRASHED' && (
-                <div className="border-t border-[#E5EFF5] pt-4">
-                  <label className="mb-1 block text-xs font-semibold text-[#15171A]">
-                    Schedule publish
+                  <label className="flex items-center justify-between rounded-md border border-[#E5EFF5] bg-white px-3 py-2.5 text-xs font-semibold text-[#15171A]">
+                    Feature this post
+                    <input
+                      type="checkbox"
+                      checked={featured}
+                      onChange={(e) => setFeatured(e.target.checked)}
+                      className="h-4 w-4 accent-[#15171A]"
+                    />
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={scheduledAt}
-                    onChange={(e) => setScheduledAt(e.target.value)}
-                    className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSchedule}
-                    className="mt-2 w-full rounded-md border border-[#DDE1E5] bg-white py-1.5 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]"
-                  >
-                    Schedule
-                  </button>
-                </div>
-              )}
 
-              <div className="border-t border-[#E5EFF5] pt-4 space-y-2">
-                <span className="block text-xs font-semibold text-[#15171A]">SEO</span>
-                <input
-                  type="text"
-                  value={metaTitle}
-                  onChange={(e) => setMetaTitle(e.target.value)}
-                  placeholder="Meta title"
-                  className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
-                />
-                <textarea
-                  rows={2}
-                  value={metaDescription}
-                  onChange={(e) => setMetaDescription(e.target.value)}
-                  placeholder="Meta description"
-                  className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
-                />
-              </div>
-
-              {postId && revisions.length > 0 && (
-                <div className="border-t border-[#E5EFF5] pt-4">
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#15171A]">
-                    <History className="h-3.5 w-3.5" />
-                    Revisions ({revisions.length})
-                  </div>
-                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
-                    {revisions.map((rev) => (
-                      <div
-                        key={rev.id}
-                        className="flex items-center justify-between rounded border border-[#E5EFF5] bg-white px-2.5 py-1.5 text-[11px]"
-                      >
-                        <div>
-                          <div className="font-semibold text-[#15171A]">#{rev.revisionNumber}</div>
-                          <div className="text-[#7C8B9A]">
-                            {new Date(rev.createdAt).toLocaleString()}
-                          </div>
-                        </div>
+                  {postId && (
+                    <div className="border-t border-[#E5EFF5] pt-4">
+                      {status === 'TRASHED' ? (
                         <button
                           type="button"
-                          onClick={async () => {
-                            const restored = await restorePostRevision(
-                              postId,
-                              rev.id,
-                              rev.contentMarkdown.includes('<') ? rev.contentMarkdown : `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
-                            );
-                            setTitle(restored.title);
-                            setExcerpt(restored.excerpt ?? '');
-                            setMarkdown(restored.contentMarkdown);
-                            setContentHtml(restored.contentHtml);
-                            setRevisions(await fetchPostRevisions(postId));
-                            setToast({ tone: 'success', message: `Restored revision #${rev.revisionNumber}.` });
-                          }}
-                          className="rounded p-1 text-[#626D79] hover:bg-[#F2F4F7] hover:text-[#15171A]"
-                          title="Restore this revision"
+                          onClick={() => setConfirmHardDeleteOpen(true)}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#E53935] py-2 text-xs font-semibold text-white hover:bg-[#C62828]"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete permanently
                         </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleTrash}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E5EFF5] bg-white py-2 text-xs font-medium text-[#E53935] hover:border-[#F5C6CB] hover:bg-[#FFF5F5]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Move to trash
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
-              {postId && (
-                <div className="border-t border-[#E5EFF5] pt-4">
-                  {status === 'TRASHED' ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmHardDeleteOpen(true)}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#E53935] py-2 text-xs font-semibold text-white hover:bg-[#C62828]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete permanently
-                    </button>
+              {settingsTab === 'seo' && (
+                <>
+                  {status !== 'TRASHED' && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#15171A]">
+                        Schedule publish
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={scheduledAt}
+                        onChange={(e) => setScheduledAt(e.target.value)}
+                        className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSchedule}
+                        className="mt-2 w-full rounded-md border border-[#DDE1E5] bg-white py-1.5 text-xs font-semibold text-[#15171A] hover:bg-[#F2F4F7]"
+                      >
+                        Schedule
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="space-y-2.5 border-t border-[#E5EFF5] pt-4">
+                    <span className="block text-xs font-semibold text-[#15171A]">Search Engine Optimization</span>
+                    <input
+                      type="text"
+                      value={metaTitle}
+                      onChange={(e) => setMetaTitle(e.target.value)}
+                      placeholder="Meta title"
+                      className="w-full rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                    />
+                    <textarea
+                      rows={3}
+                      value={metaDescription}
+                      onChange={(e) => setMetaDescription(e.target.value)}
+                      placeholder="Meta description"
+                      className="w-full resize-none rounded-md border border-[#DDE1E5] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#15171A]"
+                    />
+                  </div>
+
+                  {/* Google Search preview card */}
+                  <div className="rounded-lg border border-[#E5EFF5] bg-white p-3.5">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#7C8B9A]">
+                      Google preview
+                    </div>
+                    <div className="truncate text-[13px] font-medium text-[#1A0DAB]">
+                      {metaTitle || title || 'Post title'}
+                    </div>
+                    <div className="truncate text-[11px] text-[#006621]">
+                      blogs.local/posts/{toSlugPreview(slug || title) || 'post-slug'}
+                    </div>
+                    <div className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#545454]">
+                      {metaDescription || excerpt || 'Add a meta description to improve search appearance.'}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {settingsTab === 'history' && (
+                <div>
+                  {!postId || revisions.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-[#7C8B9A]">
+                      Save your post to start tracking revisions.
+                    </p>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleTrash}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E5EFF5] bg-white py-2 text-xs font-medium text-[#E53935] hover:border-[#F5C6CB] hover:bg-[#FFF5F5]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Move to trash
-                    </button>
+                    <div className="space-y-2">
+                      {revisions.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="flex items-center justify-between rounded-md border border-[#E5EFF5] bg-white px-3 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#15171A]">Revision #{rev.revisionNumber}</div>
+                            <div className="truncate text-[11px] text-[#7C8B9A]">
+                              {new Date(rev.createdAt).toLocaleString()}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const restored = await restorePostRevision(
+                                postId,
+                                rev.id,
+                                rev.contentMarkdown.includes('<') ? rev.contentMarkdown : `<p>${renderSimpleMarkdown(rev.contentMarkdown)}</p>`
+                              );
+                              setTitle(restored.title);
+                              setExcerpt(restored.excerpt ?? '');
+                              setMarkdown(restored.contentMarkdown);
+                              setContentHtml(restored.contentHtml);
+                              setRevisions(await fetchPostRevisions(postId));
+                              setToast({ tone: 'success', message: `Restored revision #${rev.revisionNumber}.` });
+                            }}
+                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-[#54666D] hover:bg-[#F2F4F7] hover:text-[#15171A]"
+                            title="Restore this revision"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Restore
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
