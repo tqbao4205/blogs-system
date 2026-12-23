@@ -54,6 +54,8 @@ export function GhostRichEditor({
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [plusTop, setPlusTop] = useState(4);
   const [showPlus, setShowPlus] = useState(true);
+  const [linkBarOpen, setLinkBarOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
 
   const uploadAndInsertImage = async (file: File) => {
     setUploading(true);
@@ -153,24 +155,27 @@ export function GhostRichEditor({
     }`;
 
   const handleSetLink = () => {
-    const prev = editor.getAttributes('link').href as string | undefined;
-    const url = window.prompt('Enter URL', prev ?? 'https://');
-    if (url === null) return;
-    const trimmed = url.trim();
-    if (trimmed === '') {
+    const prev = (editor.getAttributes('link').href as string | undefined) ?? '';
+    setLinkUrl(prev);
+    setLinkBarOpen((v) => !v);
+  };
+
+  const applyLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = linkUrl.trim();
+    if (!trimmed) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      setLinkBarOpen(false);
       return;
     }
     const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     if (editor.state.selection.empty) {
-      editor
-        .chain()
-        .focus()
-        .insertContent(`<a href="${href}">${trimmed}</a>`)
-        .run();
+      editor.chain().focus().insertContent(`<a href="${href}">${trimmed}</a>`).run();
     } else {
       editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
     }
+    setLinkUrl('');
+    setLinkBarOpen(false);
   };
 
   const runAndClose = (fn: () => void) => {
@@ -269,6 +274,36 @@ export function GhostRichEditor({
         <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Undo"><Undo2 className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} className="flex h-7 w-7 items-center justify-center rounded text-[#626D79] hover:bg-[#F2F4F7] disabled:opacity-30" title="Redo"><Redo2 className="h-3.5 w-3.5" /></button>
       </div>
+
+      {/* Inline link bar (replaces browser prompt popup) */}
+      {linkBarOpen && (
+        <form onSubmit={applyLink} className="mb-4 flex items-center gap-2 rounded-lg border border-[#E5EFF5] bg-[#F9FAFB] p-2">
+          <input
+            type="text"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            placeholder="https://example.com"
+            autoFocus
+            className="h-8 flex-1 rounded-md border border-[#DDE1E5] bg-white px-2.5 text-xs text-[#15171A] outline-none focus:border-[#15171A]"
+          />
+          <button
+            type="submit"
+            className="h-8 rounded-md bg-[#15171A] px-3 text-xs font-semibold text-white hover:bg-[#2A2E33]"
+          >
+            Apply
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              editor.chain().focus().extendMarkRange('link').unsetLink().run();
+              setLinkBarOpen(false);
+            }}
+            className="h-8 rounded-md px-2.5 text-xs font-medium text-[#626D79] hover:bg-[#E5EFF5]"
+          >
+            Remove
+          </button>
+        </form>
+      )}
 
       {/* Body text aligned flush with Post title */}
       <div className="relative">
