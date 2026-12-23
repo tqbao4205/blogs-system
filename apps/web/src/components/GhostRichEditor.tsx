@@ -5,12 +5,10 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 import {
-  Bold,
   Code,
   Heading2,
   Heading3,
   ImagePlus,
-  Italic,
   List,
   ListOrdered,
   Minus,
@@ -241,30 +239,6 @@ export function GhostRichEditor({
           )}
         </div>
       )}
-
-      {/* Compact quick-format bar when text is active */}
-      <div className="mb-3 flex items-center gap-1 opacity-60 transition hover:opacity-100">
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          className={`flex h-7 w-7 items-center justify-center rounded ${
-            editor.isActive('bold') ? 'bg-[#15171A] text-white' : 'text-[#626D79] hover:bg-[#F2F4F7]'
-          }`}
-          title="Bold"
-        >
-          <Bold className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={`flex h-7 w-7 items-center justify-center rounded ${
-            editor.isActive('italic') ? 'bg-[#15171A] text-white' : 'text-[#626D79] hover:bg-[#F2F4F7]'
-          }`}
-          title="Italic"
-        >
-          <Italic className="h-3.5 w-3.5" />
-        </button>
-      </div>
 
       {/* Real WYSIWYG editing surface */}
       <EditorContent editor={editor} />
