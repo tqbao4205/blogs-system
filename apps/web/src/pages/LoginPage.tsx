@@ -22,7 +22,7 @@ export function LoginPage({ isAdmin = false }: { isAdmin?: boolean }) {
       const endpoint = isAdmin ? '/auth/admin/login' : '/auth/login';
       const res = await api.post<ApiResponse<{ accessToken: string; refreshToken: string }>>(endpoint, { email, password });
       setTokens(res.data.data);
-      navigate(isAdmin ? '/admin/members' : '/account');
+      navigate(isAdmin ? '/admin/posts' : '/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Invalid email or password');
     } finally {
