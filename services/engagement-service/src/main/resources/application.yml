@@ -42,9 +42,16 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
       retries: 3
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:engagement-service}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  kafka:
+    user-events-topic: ${KAFKA_USER_EVENTS_TOPIC:identity.user-events}
   outbox:
     topic: ${KAFKA_NEWSLETTER_EVENTS_TOPIC:engagement.newsletter-events}
     relay-fixed-delay-ms: 3000

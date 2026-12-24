@@ -1,9 +1,10 @@
 package com.blogs.engagement.comments.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
+import com.blogs.engagement.comments.application.port.AuthorProfilePort;
+import com.blogs.engagement.comments.application.port.AuthorProfilePort.AuthorProfile;
 import com.blogs.engagement.comments.application.query.CommentReportResult;
 import com.blogs.engagement.comments.application.query.CommentResult;
-import com.blogs.engagement.comments.application.port.AuthorProfilePort;
 import com.blogs.engagement.comments.application.usecase.CreateCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.DeleteCommentUseCase;
 import com.blogs.engagement.comments.application.usecase.ListPostCommentsUseCase;
@@ -32,7 +33,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * REST Controller cung cấp các API bình luận dành cho độc giả.
@@ -63,45 +66,44 @@ public class CommentController {
     @GetMapping("/posts/{postId}/comments")
     public ResponseEntity<ApiResponse<List<CommentResponse>>> listPostComments(@PathVariable UUID postId) {
         List<CommentResult> tree = listPostCommentsUseCase.execute(postId);
-        // Gom toàn bộ authorId (cả gốc lẫn reply) để batch lookup 1 lần duy nhất
-        var authorIds = tree.stream()
-                .flatMap(root -> java.util.stream.Stream.concat(
-                        java.util.stream.Stream.of(root.authorId()),
+        Map<UUID, AuthorProfile> profiles = authorProfilePort.getByIds(collectAuthorIds(tree));
+
+        List<CommentResponse> items = tree.stream()
+                .map(comment -> toResponse(comment, profiles))
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok("Comments retrieved", items));
+    }
+
+    /** Gom toàn bộ authorId (cả comment gốc lẫn reply) để truy vấn 1 lần. */
+    private List<UUID> collectAuthorIds(List<CommentResult> tree) {
+        return tree.stream()
+                .flatMap(root -> Stream.concat(
+                        Stream.of(root.authorId()),
                         root.replies().stream().map(CommentResult::authorId)
                 ))
                 .distinct()
                 .toList();
-        var profiles = authorProfilePort.getByIds(authorIds);
+    }
 
-        List<CommentResponse> items = tree.stream()
-                .map(root -> {
-                    var rp = profiles.get(root.authorId());
-                    List<CommentResponse> replies = root.replies().stream()
-                            .map(reply -> {
-                                var rpp = profiles.get(reply.authorId());
-                                return CommentResponse.from(
-                                        reply,
-                                        rpp != null ? rpp.displayName() : null,
-                                        rpp != null ? rpp.avatarUrl() : null
-                                );
-                            })
-                            .toList();
-                    return new CommentResponse(
-                            root.id(),
-                            root.postId(),
-                            root.authorId(),
-                            rp != null ? rp.displayName() : null,
-                            rp != null ? rp.avatarUrl() : null,
-                            root.parentId(),
-                            root.content(),
-                            root.status(),
-                            root.createdAt(),
-                            root.updatedAt(),
-                            replies
-                    );
-                })
+    /** Ánh xạ đệ quy CommentResult -> CommentResponse kèm tên & avatar. */
+    private CommentResponse toResponse(CommentResult comment, Map<UUID, AuthorProfile> profiles) {
+        AuthorProfile profile = profiles.get(comment.authorId());
+        List<CommentResponse> replies = comment.replies().stream()
+                .map(reply -> toResponse(reply, profiles))
                 .toList();
-        return ResponseEntity.ok(ApiResponse.ok("Comments retrieved", items));
+        return new CommentResponse(
+                comment.id(),
+                comment.postId(),
+                comment.authorId(),
+                profile != null ? profile.displayName() : null,
+                profile != null ? profile.avatarUrl() : null,
+                comment.parentId(),
+                comment.content(),
+                comment.status(),
+                comment.createdAt(),
+                comment.updatedAt(),
+                replies
+        );
     }
 
     /**
