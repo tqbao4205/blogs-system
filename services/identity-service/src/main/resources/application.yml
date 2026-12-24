@@ -96,16 +96,16 @@ resilience4j:
         waitDurationInOpenState: 15s
         permittedNumberOfCallsInHalfOpenState: 3
         ignoreExceptions:
-          - com.blogs.identity.domain.exception.InvalidCredentialsException
-          - com.blogs.identity.domain.exception.UserAlreadyExistsException
+          - com.blogs.identity.shared.domain.exception.InvalidCredentialsException
+          - com.blogs.identity.shared.domain.exception.UserAlreadyExistsException
   retry:
     instances:
       keycloak-admin:
         maxAttempts: 3
         waitDuration: 500ms
         ignoreExceptions:
-          - com.blogs.identity.domain.exception.InvalidCredentialsException
-          - com.blogs.identity.domain.exception.UserAlreadyExistsException
+          - com.blogs.identity.shared.domain.exception.InvalidCredentialsException
+          - com.blogs.identity.shared.domain.exception.UserAlreadyExistsException
 
 management:
   endpoints:
