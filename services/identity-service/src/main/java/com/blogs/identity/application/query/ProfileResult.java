@@ -1,5 +1,7 @@
 package com.blogs.identity.application.query;
 
+import com.blogs.identity.domain.model.UserAccount;
+
 import java.util.Map;
 import java.util.UUID;
 
@@ -14,4 +16,18 @@ public record ProfileResult(
         String slug,
         Map<String, String> socialLinks
 ) {
+    /** Ánh xạ domain model UserAccount sang ProfileResult. */
+    public static ProfileResult from(UserAccount user) {
+        return new ProfileResult(
+                user.getId(),
+                user.getEmail().value(),
+                user.getDisplayName(),
+                user.getRole().toKeycloakRole(),
+                user.isEmailVerified(),
+                user.getBio(),
+                user.getAvatarUrl(),
+                user.getSlug(),
+                user.getSocialLinks()
+        );
+    }
 }

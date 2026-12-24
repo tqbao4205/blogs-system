@@ -1,4 +1,4 @@
-package com.blogs.identity.application.usecase;
+package com.blogs.identity.application.usecase.auth;
 
 import com.blogs.identity.application.command.RegisterMemberCommand;
 import com.blogs.identity.application.command.RegisterMemberResult;

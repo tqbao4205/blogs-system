@@ -1,6 +1,5 @@
-package com.blogs.identity.application.usecase;
+package com.blogs.identity.application.usecase.verification;
 
-import com.blogs.common.redis.SafeCacheService;
 import com.blogs.identity.application.port.ActionTokenStorePort;
 import com.blogs.identity.application.port.DomainEventPublisherPort;
 import com.blogs.identity.domain.event.VerificationEmailRequestedEvent;
@@ -15,9 +14,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Use case gửi lại email xác thực tài khoản (token TTL 24 giờ). */
 @Service
 @RequiredArgsConstructor
-public class EmailVerificationUseCase {
+public class ResendVerificationUseCase {
 
     static final String TOKEN_PURPOSE = "verify";
     private static final Duration VERIFY_TOKEN_TTL = Duration.ofHours(24);
@@ -25,38 +25,17 @@ public class EmailVerificationUseCase {
     private final UserAccountRepository userAccountRepository;
     private final ActionTokenStorePort actionTokenStorePort;
     private final DomainEventPublisherPort eventPublisherPort;
-    private final SafeCacheService safeCacheService;
 
     @Transactional
-    public void resendVerification(UUID userId) {
+    public void execute(UUID userId) {
         UserAccount user = userAccountRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId.toString()));
-
         if (user.isEmailVerified()) {
             throw new IllegalStateException("Email is already verified");
         }
-
         String token = actionTokenStorePort.issueToken(TOKEN_PURPOSE, user.getId(), VERIFY_TOKEN_TTL);
         eventPublisherPort.publish(new VerificationEmailRequestedEvent(
-                UUID.randomUUID(),
-                user.getId(),
-                user.getEmail().value(),
-                user.getDisplayName(),
-                token,
-                Instant.now()
+                UUID.randomUUID(), user.getId(), user.getEmail().value(), user.getDisplayName(), token, Instant.now()
         ));
-    }
-
-    @Transactional
-    public void verifyEmail(String rawToken) {
-        UUID userId = actionTokenStorePort.consumeToken(TOKEN_PURPOSE, rawToken)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired verification token"));
-
-        UserAccount user = userAccountRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId.toString()));
-
-        user.markEmailVerified(Instant.now());
-        userAccountRepository.save(user);
-        safeCacheService.evict("identity:profile:" + user.getId());
     }
 }

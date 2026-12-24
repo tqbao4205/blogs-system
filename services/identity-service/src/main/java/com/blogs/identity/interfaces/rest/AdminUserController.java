@@ -2,7 +2,11 @@ package com.blogs.identity.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
 import com.blogs.identity.application.query.AdminUserSummary;
-import com.blogs.identity.application.usecase.AdminUserUseCase;
+import com.blogs.identity.application.usecase.admin.ActivateUserUseCase;
+import com.blogs.identity.application.usecase.admin.GetAdminUserUseCase;
+import com.blogs.identity.application.usecase.admin.ListAdminUsersUseCase;
+import com.blogs.identity.application.usecase.admin.ListAuditLogsUseCase;
+import com.blogs.identity.application.usecase.admin.SuspendUserUseCase;
 import com.blogs.identity.domain.model.AccountStatus;
 import com.blogs.identity.domain.model.AuditLog;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +31,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AdminUserController {
 
-    private final AdminUserUseCase adminUserUseCase;
+    private final ListAdminUsersUseCase listAdminUsersUseCase;
+    private final GetAdminUserUseCase getAdminUserUseCase;
+    private final SuspendUserUseCase suspendUserUseCase;
+    private final ActivateUserUseCase activateUserUseCase;
+    private final ListAuditLogsUseCase listAuditLogsUseCase;
 
     @GetMapping("/users")
     public ResponseEntity<ApiResponse<List<AdminUserSummary>>> listUsers(
@@ -37,12 +45,12 @@ public class AdminUserController {
             @RequestParam(defaultValue = "20") int size
     ) {
         AccountStatus parsedStatus = (status == null || status.isBlank()) ? null : AccountStatus.fromDbValue(status);
-        return ResponseEntity.ok(ApiResponse.ok(adminUserUseCase.listUsers(parsedStatus, email, page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(listAdminUsersUseCase.execute(parsedStatus, email, page, size)));
     }
 
     @GetMapping("/users/{id}")
     public ResponseEntity<ApiResponse<AdminUserSummary>> getUser(@PathVariable UUID id) {
-        return ResponseEntity.ok(ApiResponse.ok(adminUserUseCase.getUser(id)));
+        return ResponseEntity.ok(ApiResponse.ok(getAdminUserUseCase.execute(id)));
     }
 
     @PostMapping("/users/{id}/suspend")
@@ -52,7 +60,7 @@ public class AdminUserController {
             HttpServletRequest httpRequest
     ) {
         UUID actorId = UUID.fromString(jwt.getSubject());
-        AdminUserSummary result = adminUserUseCase.suspendUser(
+        AdminUserSummary result = suspendUserUseCase.execute(
                 actorId, id, httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
         );
         return ResponseEntity.ok(ApiResponse.ok("Member suspended", result));
@@ -65,7 +73,7 @@ public class AdminUserController {
             HttpServletRequest httpRequest
     ) {
         UUID actorId = UUID.fromString(jwt.getSubject());
-        AdminUserSummary result = adminUserUseCase.activateUser(
+        AdminUserSummary result = activateUserUseCase.execute(
                 actorId, id, httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent")
         );
         return ResponseEntity.ok(ApiResponse.ok("Member activated", result));
@@ -75,6 +83,6 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<List<AuditLog>>> getRecentAuditLogs(
             @RequestParam(defaultValue = "50") int limit
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(adminUserUseCase.getRecentAuditLogs(limit)));
+        return ResponseEntity.ok(ApiResponse.ok(listAuditLogsUseCase.execute(limit)));
     }
 }

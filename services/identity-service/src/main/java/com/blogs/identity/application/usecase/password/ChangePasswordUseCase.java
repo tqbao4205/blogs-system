@@ -1,4 +1,4 @@
-package com.blogs.identity.application.usecase;
+package com.blogs.identity.application.usecase.password;
 
 import com.blogs.identity.application.command.ChangePasswordCommand;
 import com.blogs.identity.application.port.DomainEventPublisherPort;

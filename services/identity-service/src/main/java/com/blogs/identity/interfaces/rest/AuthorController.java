@@ -2,7 +2,7 @@ package com.blogs.identity.interfaces.rest;
 
 import com.blogs.common.web.ApiResponse;
 import com.blogs.identity.application.query.PublicAuthorResult;
-import com.blogs.identity.application.usecase.ProfileUseCase;
+import com.blogs.identity.application.usecase.profile.GetAuthorBySlugUseCase;
 import com.blogs.identity.infrastructure.persistence.repository.SpringDataUserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthorController {
 
-    private final ProfileUseCase profileUseCase;
+    private final GetAuthorBySlugUseCase getAuthorBySlugUseCase;
     private final SpringDataUserAccountRepository userAccountRepository;
 
     /** Thông tin hiển thị công khai tối giản của một tác giả/người bình luận. */
@@ -32,7 +32,7 @@ public class AuthorController {
 
     @GetMapping("/{slug}")
     public ResponseEntity<ApiResponse<PublicAuthorResult>> getAuthor(@PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok(profileUseCase.getAuthorBySlug(slug)));
+        return ResponseEntity.ok(ApiResponse.ok(getAuthorBySlugUseCase.execute(slug)));
     }
 
     /**

@@ -3,7 +3,9 @@ package com.blogs.identity.interfaces.rest;
 import com.blogs.common.web.ApiResponse;
 import com.blogs.identity.application.command.UpdateProfileCommand;
 import com.blogs.identity.application.query.ProfileResult;
-import com.blogs.identity.application.usecase.ProfileUseCase;
+import com.blogs.identity.application.usecase.profile.GetOrProvisionProfileUseCase;
+import com.blogs.identity.application.usecase.profile.GetProfileUseCase;
+import com.blogs.identity.application.usecase.profile.UpdateProfileUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +28,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProfileController {
 
-    private final ProfileUseCase profileUseCase;
+    private final GetProfileUseCase getProfileUseCase;
+    private final GetOrProvisionProfileUseCase getOrProvisionProfileUseCase;
+    private final UpdateProfileUseCase updateProfileUseCase;
 
     @GetMapping("/me")
     @PreAuthorize("hasAuthority('profile:write')")
@@ -34,7 +38,7 @@ public class ProfileController {
         UUID userId = UUID.fromString(jwt.getSubject());
         String email = jwt.getClaimAsString("email");
         if (email == null || email.isBlank()) {
-            return ResponseEntity.ok(ApiResponse.ok(profileUseCase.getProfile(userId)));
+            return ResponseEntity.ok(ApiResponse.ok(getProfileUseCase.execute(userId)));
         }
         String displayName = jwt.getClaimAsString("name");
         if (displayName == null || displayName.isBlank()) {
@@ -42,7 +46,7 @@ public class ProfileController {
         }
         boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
         return ResponseEntity.ok(ApiResponse.ok(
-                profileUseCase.getOrProvisionProfile(userId, email, displayName, emailVerified)
+                getOrProvisionProfileUseCase.execute(userId, email, displayName, emailVerified)
         ));
     }
 
@@ -60,7 +64,7 @@ public class ProfileController {
         long size = avatar != null ? avatar.getSize() : 0;
         String extension = extractExtension(avatar);
 
-        ProfileResult updated = profileUseCase.updateProfile(new UpdateProfileCommand(
+        ProfileResult updated = updateProfileUseCase.execute(new UpdateProfileCommand(
                 userId, displayName, bio, stream, contentType, size, extension
         ));
         return ResponseEntity.ok(ApiResponse.ok("Profile updated successfully", updated));

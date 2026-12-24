@@ -1,4 +1,4 @@
-package com.blogs.identity.application.usecase;
+package com.blogs.identity.application.usecase.auth;
 
 import com.blogs.common.redis.TokenDenylistService;
 import com.blogs.identity.application.command.LogoutCommand;
