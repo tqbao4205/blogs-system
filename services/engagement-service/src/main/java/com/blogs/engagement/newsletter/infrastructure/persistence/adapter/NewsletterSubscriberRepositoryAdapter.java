@@ -7,6 +7,7 @@ import com.blogs.engagement.newsletter.infrastructure.persistence.entity.Newslet
 import com.blogs.engagement.newsletter.infrastructure.persistence.mapper.NewsletterPersistenceMapper;
 import com.blogs.engagement.newsletter.infrastructure.persistence.repository.SpringDataNewsletterSubscriberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -43,6 +44,15 @@ public class NewsletterSubscriberRepositoryAdapter implements NewsletterSubscrib
                 ? springDataRepository.findAllByOrderByCreatedAtDesc()
                 : springDataRepository.findByStatusOrderByCreatedAtDesc(status);
         return entities.stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public List<NewsletterSubscriber> findActiveBatch(int page, int size) {
+        return springDataRepository
+                .findByStatusOrderByCreatedAtAsc(SubscriberStatus.ACTIVE, PageRequest.of(page, size))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

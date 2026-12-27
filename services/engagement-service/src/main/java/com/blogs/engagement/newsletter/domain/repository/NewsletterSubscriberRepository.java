@@ -32,6 +32,11 @@ public interface NewsletterSubscriberRepository {
     List<NewsletterSubscriber> findAllForAdmin(SubscriberStatus status);
 
     /**
+     * Lấy từng lô subscriber đang ACTIVE theo trang để gửi campaign không tốn RAM (UC-72).
+     */
+    List<NewsletterSubscriber> findActiveBatch(int page, int size);
+
+    /**
      * Lưu mới hoặc cập nhật subscriber vào database.
      */
     NewsletterSubscriber save(NewsletterSubscriber subscriber);

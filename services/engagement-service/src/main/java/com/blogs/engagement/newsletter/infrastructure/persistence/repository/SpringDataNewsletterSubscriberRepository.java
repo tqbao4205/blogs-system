@@ -2,6 +2,7 @@ package com.blogs.engagement.newsletter.infrastructure.persistence.repository;
 
 import com.blogs.engagement.newsletter.domain.model.SubscriberStatus;
 import com.blogs.engagement.newsletter.infrastructure.persistence.entity.NewsletterSubscriberJpaEntity;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -27,4 +28,7 @@ public interface SpringDataNewsletterSubscriberRepository extends JpaRepository<
 
     /** Admin: lọc subscribers theo trạng thái, mới nhất trước (UC-66). */
     List<NewsletterSubscriberJpaEntity> findByStatusOrderByCreatedAtDesc(SubscriberStatus status);
+
+    /** Lấy từng lô subscriber theo trạng thái và phân trang (UC-72). */
+    List<NewsletterSubscriberJpaEntity> findByStatusOrderByCreatedAtAsc(SubscriberStatus status, Pageable pageable);
 }

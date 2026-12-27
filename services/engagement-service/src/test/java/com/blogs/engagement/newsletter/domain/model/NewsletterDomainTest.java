@@ -69,4 +69,35 @@ class NewsletterDomainTest {
         assertThatThrownBy(() -> NewsletterSubscriber.create("invalid-email", null, now))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void campaignLifecycleTransitionsAndValidation() {
+        UUID postId = UUID.randomUUID();
+        Instant t1 = Instant.parse("2026-12-27T01:00:00Z");
+        Instant t2 = Instant.parse("2026-12-27T01:05:00Z");
+
+        NewsletterCampaign sending = NewsletterCampaign.createSending(postId, "  New Post  ", t1);
+        assertThat(sending.getId()).isNotNull();
+        assertThat(sending.getPostId()).isEqualTo(postId);
+        assertThat(sending.getSubject()).isEqualTo("New Post");
+        assertThat(sending.getStatus()).isEqualTo(CampaignStatus.SENDING);
+        assertThat(sending.getSentCount()).isZero();
+        assertThat(sending.getFailedCount()).isZero();
+        assertThat(sending.getCreatedAt()).isEqualTo(t1);
+        assertThat(sending.getSentAt()).isNull();
+
+        NewsletterCampaign sent = sending.markSent(12, 1, t2);
+        assertThat(sent.getStatus()).isEqualTo(CampaignStatus.SENT);
+        assertThat(sent.getSentCount()).isEqualTo(12);
+        assertThat(sent.getFailedCount()).isEqualTo(1);
+        assertThat(sent.getSentAt()).isEqualTo(t2);
+
+        NewsletterCampaign failed = sending.markFailed(3, 4);
+        assertThat(failed.getStatus()).isEqualTo(CampaignStatus.FAILED);
+        assertThat(failed.getSentCount()).isEqualTo(3);
+        assertThat(failed.getFailedCount()).isEqualTo(4);
+
+        assertThatThrownBy(() -> NewsletterCampaign.createSending(postId, "   ", t1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }
