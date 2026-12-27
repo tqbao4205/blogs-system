@@ -32,6 +32,7 @@ app:
   kafka:
     topics:
       user-events: ${KAFKA_USER_EVENTS_TOPIC:identity.user-events}
+      newsletter-events: ${KAFKA_NEWSLETTER_EVENTS_TOPIC:engagement.newsletter-events}
 
 management:
   endpoints:

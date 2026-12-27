@@ -7,9 +7,9 @@ import com.blogs.engagement.newsletter.domain.model.NewsletterCampaign;
 import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
 import com.blogs.engagement.newsletter.domain.repository.NewsletterCampaignRepository;
 import com.blogs.engagement.newsletter.domain.repository.NewsletterSubscriberRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -36,8 +36,14 @@ class SendNewsletterCampaignUseCaseTest {
     @Mock
     private NewsletterEventPublisher newsletterEventPublisher;
 
-    @InjectMocks
     private SendNewsletterCampaignUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        NewsletterCampaignDispatcher dispatcher = new NewsletterCampaignDispatcher(
+                campaignRepository, subscriberRepository, newsletterEventPublisher);
+        useCase = new SendNewsletterCampaignUseCase(campaignRepository, dispatcher);
+    }
 
     @Test
     void execute_singleBatchLessThan50_publishesAllAndMarksSent() {

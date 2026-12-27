@@ -40,6 +40,32 @@ public class EmailService {
         sendHtml(to, "Your account has been suspended", EmailTemplateBuilder.accountSuspended(displayName, frontendUrl));
     }
 
+    /**
+     * Gửi email xác nhận đăng ký Newsletter (Double Opt-in).
+     */
+    public void sendNewsletterConfirmEmail(String to, String confirmToken) {
+        String link = frontendUrl + "/newsletter/confirm?token=" + confirmToken;
+        sendHtml(to, "Confirm your newsletter subscription", EmailTemplateBuilder.newsletterConfirm(link));
+    }
+
+    /**
+     * Gửi email bản tin bài viết mới kèm link hủy đăng ký (Unsubscribe).
+     */
+    public void sendNewsletterDeliveryEmail(
+            String to,
+            String subject,
+            String postSlug,
+            String excerpt,
+            String unsubToken
+    ) {
+        String postUrl = (postSlug != null && !postSlug.isBlank())
+                ? frontendUrl + "/posts/" + postSlug
+                : frontendUrl;
+        String unsubscribeUrl = frontendUrl + "/newsletter/unsubscribe?token=" + unsubToken;
+        String html = EmailTemplateBuilder.newsletterDelivery(subject, excerpt, postUrl, unsubscribeUrl);
+        sendHtml(to, subject, html);
+    }
+
     private void sendHtml(String to, String subject, String htmlBody) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

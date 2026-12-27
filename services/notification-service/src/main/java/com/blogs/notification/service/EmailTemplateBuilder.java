@@ -52,6 +52,42 @@ public final class EmailTemplateBuilder {
         );
     }
 
+    /**
+     * Email xác nhận đăng ký Newsletter (Double Opt-in).
+     */
+    public static String newsletterConfirm(String confirmLink) {
+        return layout(
+                "Confirm your newsletter subscription",
+                "Hi there,",
+                "Thanks for subscribing to Blogs System! Please confirm your email address to start receiving new posts in your inbox.",
+                "Confirm Subscription",
+                confirmLink,
+                null
+        );
+    }
+
+    /**
+     * Email bản tin gửi bài viết mới kèm link hủy đăng ký (Unsubscribe).
+     */
+    public static String newsletterDelivery(String subject, String excerpt, String postUrl, String unsubscribeUrl) {
+        String safeExcerpt = excerpt == null || excerpt.isBlank()
+                ? "A new post has just been published on Blogs System. Click below to read the full story."
+                : escape(excerpt);
+        String unsubHtml = """
+                <p style="margin:20px 0 0;padding-top:16px;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;">
+                  Don't want to receive these emails? <a href="%s" style="color:#52525b;text-decoration:underline;">Unsubscribe</a>
+                </p>
+                """.formatted(unsubscribeUrl);
+        return layout(
+                escape(subject),
+                "New on Blogs System",
+                safeExcerpt,
+                "Read Post",
+                postUrl,
+                unsubHtml
+        );
+    }
+
     private static String layout(
             String title,
             String greeting,

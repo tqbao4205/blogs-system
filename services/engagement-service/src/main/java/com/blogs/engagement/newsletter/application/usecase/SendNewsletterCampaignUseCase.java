@@ -1,17 +1,13 @@
 package com.blogs.engagement.newsletter.application.usecase;
 
-import com.blogs.engagement.newsletter.application.port.NewsletterEventPublisher;
 import com.blogs.engagement.newsletter.application.query.CampaignResult;
 import com.blogs.engagement.newsletter.domain.model.NewsletterCampaign;
-import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
 import com.blogs.engagement.newsletter.domain.repository.NewsletterCampaignRepository;
-import com.blogs.engagement.newsletter.domain.repository.NewsletterSubscriberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,44 +18,19 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SendNewsletterCampaignUseCase {
 
-    static final int BATCH_SIZE = 50;
-
     /** Repository lưu trữ campaign. */
     private final NewsletterCampaignRepository campaignRepository;
-    /** Repository đọc danh sách subscriber ACTIVE theo lô. */
-    private final NewsletterSubscriberRepository subscriberRepository;
-    /** Port ghi event gửi email vào Outbox -> Kafka. */
-    private final NewsletterEventPublisher newsletterEventPublisher;
+    /** Helper chia lô 50 subscriber ACTIVE và ghi Outbox event. */
+    private final NewsletterCampaignDispatcher campaignDispatcher;
 
     /**
-     * Tạo campaign SENDING, quét từng lô 50 subscriber ACTIVE để ghi event NEWSLETTER_DELIVERY_REQUESTED
-     * vào Outbox, sau đó đánh dấu SENT kèm tổng số email đã xếp hàng gửi.
+     * Tạo campaign SENDING, xếp hàng gửi từng lô 50 subscriber ACTIVE và đánh dấu SENT.
      */
     @Transactional
     public CampaignResult execute(UUID postId, String subject, String postSlug, String excerpt) {
-        Instant now = Instant.now();
         NewsletterCampaign campaign = campaignRepository.save(
-                NewsletterCampaign.createSending(postId, subject, now)
+                NewsletterCampaign.createSending(postId, subject, Instant.now())
         );
-
-        int sent = 0;
-        int page = 0;
-        while (true) {
-            List<NewsletterSubscriber> batch = subscriberRepository.findActiveBatch(page, BATCH_SIZE);
-            if (batch.isEmpty()) {
-                break;
-            }
-            for (NewsletterSubscriber subscriber : batch) {
-                newsletterEventPublisher.publishDeliveryRequested(campaign, subscriber, postSlug, excerpt);
-                sent++;
-            }
-            if (batch.size() < BATCH_SIZE) {
-                break;
-            }
-            page++;
-        }
-
-        NewsletterCampaign completed = campaignRepository.save(campaign.markSent(sent, 0, Instant.now()));
-        return CampaignResult.from(completed);
+        return campaignDispatcher.dispatchAndComplete(campaign, postSlug, excerpt);
     }
 }

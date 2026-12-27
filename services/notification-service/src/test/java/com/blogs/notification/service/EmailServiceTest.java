@@ -42,4 +42,21 @@ class EmailServiceTest {
         assertThat(EmailTemplateBuilder.welcome("<b>Alice</b>", "http://localhost:3000"))
                 .contains("&lt;b&gt;Alice&lt;/b&gt;");
     }
+
+    @Test
+    void sendsNewsletterConfirmAndDeliveryEmails() {
+        emailService.sendNewsletterConfirmEmail("sub@b.com", "confirm-tok");
+        emailService.sendNewsletterDeliveryEmail("sub@b.com", "Issue #1", "issue-1", "Quick summary", "unsub-tok");
+        emailService.sendNewsletterDeliveryEmail("sub@b.com", "Issue #2", null, null, "unsub-tok");
+
+        verify(mailSender, org.mockito.Mockito.times(3)).send(org.mockito.ArgumentMatchers.any(MimeMessage.class));
+        assertThat(EmailTemplateBuilder.newsletterConfirm("http://localhost:3000/newsletter/confirm?token=confirm-tok"))
+                .contains("Confirm Subscription")
+                .contains("confirm-tok");
+        assertThat(EmailTemplateBuilder.newsletterDelivery(
+                "Issue <1>", "Summary", "http://localhost:3000/posts/issue-1", "http://localhost:3000/newsletter/unsubscribe?token=unsub-tok"))
+                .contains("Issue &lt;1&gt;")
+                .contains("Unsubscribe")
+                .contains("unsub-tok");
+    }
 }

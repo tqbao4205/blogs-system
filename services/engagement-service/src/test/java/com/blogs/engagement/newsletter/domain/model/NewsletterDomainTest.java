@@ -97,6 +97,14 @@ class NewsletterDomainTest {
         assertThat(failed.getSentCount()).isEqualTo(3);
         assertThat(failed.getFailedCount()).isEqualTo(4);
 
+        NewsletterCampaign retried = failed.prepareForRetry();
+        assertThat(retried.getStatus()).isEqualTo(CampaignStatus.SENDING);
+        assertThat(retried.getSentCount()).isZero();
+        assertThat(retried.getFailedCount()).isZero();
+
+        assertThatThrownBy(sent::prepareForRetry)
+                .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> NewsletterCampaign.createSending(postId, "   ", t1))
                 .isInstanceOf(IllegalArgumentException.class);
     }

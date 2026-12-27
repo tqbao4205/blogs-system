@@ -7,6 +7,7 @@ import com.blogs.engagement.newsletter.application.query.SubscriberResult;
 import com.blogs.engagement.newsletter.application.usecase.ConfirmSubscriptionUseCase;
 import com.blogs.engagement.newsletter.application.usecase.ListCampaignsUseCase;
 import com.blogs.engagement.newsletter.application.usecase.ListSubscribersUseCase;
+import com.blogs.engagement.newsletter.application.usecase.RetryCampaignUseCase;
 import com.blogs.engagement.newsletter.application.usecase.SendNewsletterCampaignUseCase;
 import com.blogs.engagement.newsletter.application.usecase.SubscribeNewsletterUseCase;
 import com.blogs.engagement.newsletter.application.usecase.UnsubscribeNewsletterUseCase;
@@ -58,6 +59,7 @@ class NewsletterInfraAndControllerTest {
     @Mock private UnsubscribeNewsletterUseCase unsubscribeNewsletterUseCase;
     @Mock private ListSubscribersUseCase listSubscribersUseCase;
     @Mock private ListCampaignsUseCase listCampaignsUseCase;
+    @Mock private RetryCampaignUseCase retryCampaignUseCase;
     @Mock private SendNewsletterCampaignUseCase sendNewsletterCampaignUseCase;
 
     @Test
@@ -174,7 +176,7 @@ class NewsletterInfraAndControllerTest {
     @Test
     void adminNewsletterController_listsSubscribersCampaignsAndSendsCampaign() {
         AdminNewsletterController adminController = new AdminNewsletterController(
-                listSubscribersUseCase, listCampaignsUseCase, sendNewsletterCampaignUseCase);
+                listSubscribersUseCase, listCampaignsUseCase, retryCampaignUseCase, sendNewsletterCampaignUseCase);
         Instant now = Instant.now();
         SubscriberResult item = new SubscriberResult(UUID.randomUUID(), "a@b.com", SubscriberStatus.ACTIVE, now, now);
         when(listSubscribersUseCase.execute(SubscriberStatus.ACTIVE)).thenReturn(java.util.List.of(item));
@@ -201,5 +203,10 @@ class NewsletterInfraAndControllerTest {
                 new SendCampaignRequest(postId, "Issue #1", "issue-1", "Summary"));
         assertThat(campaignResp.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
         assertThat(campaignResp.getBody().data().sentCount()).isEqualTo(10);
+
+        when(retryCampaignUseCase.execute(campaignResult.id())).thenReturn(campaignResult);
+        ResponseEntity<ApiResponse<CampaignResponse>> retryResp = adminController.retryCampaign(campaignResult.id());
+        assertThat(retryResp.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        assertThat(retryResp.getBody().data().id()).isEqualTo(campaignResult.id());
     }
 }

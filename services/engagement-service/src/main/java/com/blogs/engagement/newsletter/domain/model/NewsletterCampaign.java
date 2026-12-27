@@ -87,6 +87,16 @@ public final class NewsletterCampaign {
         return new NewsletterCampaign(id, postId, subject, CampaignStatus.FAILED, sent, failed, createdAt, sentAt);
     }
 
+    /**
+     * UC-68: Chuyển campaign từ trạng thái FAILED về SENDING để gửi lại.
+     */
+    public NewsletterCampaign prepareForRetry() {
+        if (status != CampaignStatus.FAILED) {
+            throw new IllegalArgumentException("Only FAILED campaigns can be retried");
+        }
+        return new NewsletterCampaign(id, postId, subject, CampaignStatus.SENDING, 0, 0, createdAt, null);
+    }
+
     public UUID getId() {
         return id;
     }
