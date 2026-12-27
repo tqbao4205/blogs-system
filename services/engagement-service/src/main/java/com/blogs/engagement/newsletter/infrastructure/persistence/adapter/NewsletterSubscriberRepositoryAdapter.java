@@ -25,6 +25,11 @@ public class NewsletterSubscriberRepositoryAdapter implements NewsletterSubscrib
     }
 
     @Override
+    public Optional<NewsletterSubscriber> findByConfirmToken(String confirmToken) {
+        return springDataRepository.findByConfirmToken(confirmToken).map(mapper::toDomain);
+    }
+
+    @Override
     public NewsletterSubscriber save(NewsletterSubscriber subscriber) {
         return mapper.toDomain(springDataRepository.save(mapper.toEntity(subscriber)));
     }

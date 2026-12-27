@@ -43,6 +43,20 @@ class NewsletterDomainTest {
     }
 
     @Test
+    void confirmTransitionsPendingToActiveAndIsIdempotent() {
+        Instant t1 = Instant.parse("2026-12-27T01:00:00Z");
+        Instant t2 = Instant.parse("2026-12-27T02:00:00Z");
+        NewsletterSubscriber pending = NewsletterSubscriber.create("c@example.com", null, t1);
+
+        NewsletterSubscriber confirmed = pending.confirm(t2);
+        assertThat(confirmed.getStatus()).isEqualTo(SubscriberStatus.ACTIVE);
+        assertThat(confirmed.getConfirmedAt()).isEqualTo(t2);
+
+        // Idempotent: confirm lần 2 giữ nguyên instance và confirmedAt cũ
+        assertThat(confirmed.confirm(Instant.now())).isSameAs(confirmed);
+    }
+
+    @Test
     void createRejectsBlankOrInvalidEmail() {
         Instant now = Instant.now();
         assertThatThrownBy(() -> NewsletterSubscriber.create("   ", null, now))

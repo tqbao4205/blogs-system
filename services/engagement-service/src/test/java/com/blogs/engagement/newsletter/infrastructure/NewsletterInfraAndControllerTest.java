@@ -3,6 +3,7 @@ package com.blogs.engagement.newsletter.infrastructure;
 import com.blogs.common.outbox.OutboxService;
 import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.newsletter.application.query.SubscriberResult;
+import com.blogs.engagement.newsletter.application.usecase.ConfirmSubscriptionUseCase;
 import com.blogs.engagement.newsletter.application.usecase.SubscribeNewsletterUseCase;
 import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
 import com.blogs.engagement.newsletter.domain.model.SubscriberStatus;
@@ -38,6 +39,7 @@ class NewsletterInfraAndControllerTest {
     @Mock private SpringDataNewsletterSubscriberRepository springDataRepo;
     @Mock private OutboxService outboxService;
     @Mock private SubscribeNewsletterUseCase subscribeNewsletterUseCase;
+    @Mock private ConfirmSubscriptionUseCase confirmSubscriptionUseCase;
 
     @Test
     void subscriberRepositoryAdapter_mapsFindAndSave() {
@@ -50,9 +52,11 @@ class NewsletterInfraAndControllerTest {
                 sub.getConfirmToken(), sub.getUnsubToken(), now, null);
 
         when(springDataRepo.findByEmail("a@b.com")).thenReturn(Optional.of(entity));
+        when(springDataRepo.findByConfirmToken(sub.getConfirmToken())).thenReturn(Optional.of(entity));
         when(springDataRepo.save(any(NewsletterSubscriberJpaEntity.class))).thenReturn(entity);
 
         assertThat(adapter.findByEmail("a@b.com")).isPresent();
+        assertThat(adapter.findByConfirmToken(sub.getConfirmToken())).isPresent();
         NewsletterSubscriber saved = adapter.save(sub);
         assertThat(saved.getEmail()).isEqualTo("a@b.com");
     }
@@ -75,14 +79,19 @@ class NewsletterInfraAndControllerTest {
     }
 
     @Test
-    void newsletterController_subscribesAnonymousAndAuthenticatedUsers() {
-        NewsletterController controller = new NewsletterController(subscribeNewsletterUseCase);
+    void newsletterController_subscribesAndConfirms() {
+        NewsletterController controller = new NewsletterController(
+                subscribeNewsletterUseCase,
+                confirmSubscriptionUseCase
+        );
         Instant now = Instant.now();
         UUID userId = UUID.randomUUID();
         SubscriberResult res = new SubscriberResult(UUID.randomUUID(), "a@b.com", SubscriberStatus.PENDING, now, null);
+        SubscriberResult activeRes = new SubscriberResult(res.id(), "a@b.com", SubscriberStatus.ACTIVE, now, now);
 
         when(subscribeNewsletterUseCase.execute("a@b.com", null)).thenReturn(res);
         when(subscribeNewsletterUseCase.execute("a@b.com", userId)).thenReturn(res);
+        when(confirmSubscriptionUseCase.execute("tok-1")).thenReturn(activeRes);
 
         ResponseEntity<ApiResponse<SubscriberResponse>> anonResp =
                 controller.subscribe(new SubscribeNewsletterRequest("a@b.com"), null);
@@ -93,5 +102,9 @@ class NewsletterInfraAndControllerTest {
         ResponseEntity<ApiResponse<SubscriberResponse>> authResp =
                 controller.subscribe(new SubscribeNewsletterRequest("a@b.com"), jwt);
         assertThat(authResp.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+
+        ResponseEntity<ApiResponse<SubscriberResponse>> confirmedResp = controller.confirm("tok-1");
+        assertThat(confirmedResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(confirmedResp.getBody().data().status()).isEqualTo(SubscriberStatus.ACTIVE);
     }
 }

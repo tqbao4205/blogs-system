@@ -15,6 +15,11 @@ public interface NewsletterSubscriberRepository {
     Optional<NewsletterSubscriber> findByEmail(String email);
 
     /**
+     * Tìm subscriber theo confirmToken (dùng cho UC-27 xác nhận Double Opt-in).
+     */
+    Optional<NewsletterSubscriber> findByConfirmToken(String confirmToken);
+
+    /**
      * Lưu mới hoặc cập nhật subscriber vào database.
      */
     NewsletterSubscriber save(NewsletterSubscriber subscriber);

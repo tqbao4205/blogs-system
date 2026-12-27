@@ -95,6 +95,26 @@ public final class NewsletterSubscriber {
         );
     }
 
+    /**
+     * Xác nhận đăng ký (Double Opt-in): chuyển trạng thái sang ACTIVE và lưu thời điểm xác nhận.
+     * Nếu đã ACTIVE thì giữ nguyên thời điểm xác nhận cũ (idempotent).
+     */
+    public NewsletterSubscriber confirm(Instant now) {
+        if (this.status == SubscriberStatus.ACTIVE) {
+            return this;
+        }
+        return new NewsletterSubscriber(
+                id,
+                email,
+                userId,
+                SubscriberStatus.ACTIVE,
+                confirmToken,
+                unsubToken,
+                createdAt,
+                now
+        );
+    }
+
     private static String normalizeEmail(String rawEmail) {
         String trimmed = rawEmail == null ? "" : rawEmail.trim().toLowerCase();
         if (trimmed.isEmpty() || !trimmed.contains("@")) {
