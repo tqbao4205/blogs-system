@@ -20,6 +20,11 @@ public interface NewsletterSubscriberRepository {
     Optional<NewsletterSubscriber> findByConfirmToken(String confirmToken);
 
     /**
+     * Tìm subscriber theo unsubToken (dùng cho UC-29 hủy đăng ký 1-click).
+     */
+    Optional<NewsletterSubscriber> findByUnsubToken(String unsubToken);
+
+    /**
      * Lưu mới hoặc cập nhật subscriber vào database.
      */
     NewsletterSubscriber save(NewsletterSubscriber subscriber);

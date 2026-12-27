@@ -4,6 +4,7 @@ import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.newsletter.application.query.SubscriberResult;
 import com.blogs.engagement.newsletter.application.usecase.ConfirmSubscriptionUseCase;
 import com.blogs.engagement.newsletter.application.usecase.SubscribeNewsletterUseCase;
+import com.blogs.engagement.newsletter.application.usecase.UnsubscribeNewsletterUseCase;
 import com.blogs.engagement.newsletter.interfaces.rest.dto.SubscribeNewsletterRequest;
 import com.blogs.engagement.newsletter.interfaces.rest.dto.SubscriberResponse;
 import jakarta.validation.Valid;
@@ -33,6 +34,8 @@ public class NewsletterController {
     private final SubscribeNewsletterUseCase subscribeNewsletterUseCase;
     /** Use case UC-27: xác nhận đăng ký Newsletter qua token. */
     private final ConfirmSubscriptionUseCase confirmSubscriptionUseCase;
+    /** Use case UC-29: hủy đăng ký Newsletter 1-click qua token. */
+    private final UnsubscribeNewsletterUseCase unsubscribeNewsletterUseCase;
 
     /**
      * UC-26: Đăng ký nhận bản tin qua email.
@@ -56,5 +59,14 @@ public class NewsletterController {
     public ResponseEntity<ApiResponse<SubscriberResponse>> confirm(@RequestParam String token) {
         SubscriberResult result = confirmSubscriptionUseCase.execute(token);
         return ResponseEntity.ok(ApiResponse.ok("Subscription confirmed", SubscriberResponse.from(result)));
+    }
+
+    /**
+     * UC-29: Hủy đăng ký nhận bản tin 1-click qua token.
+     */
+    @PostMapping("/unsubscribe")
+    public ResponseEntity<ApiResponse<SubscriberResponse>> unsubscribe(@RequestParam String token) {
+        SubscriberResult result = unsubscribeNewsletterUseCase.execute(token);
+        return ResponseEntity.ok(ApiResponse.ok("Unsubscribed successfully", SubscriberResponse.from(result)));
     }
 }

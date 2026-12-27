@@ -30,6 +30,11 @@ public class NewsletterSubscriberRepositoryAdapter implements NewsletterSubscrib
     }
 
     @Override
+    public Optional<NewsletterSubscriber> findByUnsubToken(String unsubToken) {
+        return springDataRepository.findByUnsubToken(unsubToken).map(mapper::toDomain);
+    }
+
+    @Override
     public NewsletterSubscriber save(NewsletterSubscriber subscriber) {
         return mapper.toDomain(springDataRepository.save(mapper.toEntity(subscriber)));
     }

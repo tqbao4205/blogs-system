@@ -54,6 +54,11 @@ class NewsletterDomainTest {
 
         // Idempotent: confirm lần 2 giữ nguyên instance và confirmedAt cũ
         assertThat(confirmed.confirm(Instant.now())).isSameAs(confirmed);
+
+        // Unsubscribe & idempotent
+        NewsletterSubscriber unsub = confirmed.unsubscribe();
+        assertThat(unsub.getStatus()).isEqualTo(SubscriberStatus.UNSUBSCRIBED);
+        assertThat(unsub.unsubscribe()).isSameAs(unsub);
     }
 
     @Test

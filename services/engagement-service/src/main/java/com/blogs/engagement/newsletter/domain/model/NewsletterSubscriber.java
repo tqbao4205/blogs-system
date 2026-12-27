@@ -115,6 +115,25 @@ public final class NewsletterSubscriber {
         );
     }
 
+    /**
+     * Hủy đăng ký 1-click: chuyển trạng thái sang UNSUBSCRIBED (idempotent).
+     */
+    public NewsletterSubscriber unsubscribe() {
+        if (this.status == SubscriberStatus.UNSUBSCRIBED) {
+            return this;
+        }
+        return new NewsletterSubscriber(
+                id,
+                email,
+                userId,
+                SubscriberStatus.UNSUBSCRIBED,
+                confirmToken,
+                unsubToken,
+                createdAt,
+                confirmedAt
+        );
+    }
+
     private static String normalizeEmail(String rawEmail) {
         String trimmed = rawEmail == null ? "" : rawEmail.trim().toLowerCase();
         if (trimmed.isEmpty() || !trimmed.contains("@")) {

@@ -16,4 +16,7 @@ public interface SpringDataNewsletterSubscriberRepository extends JpaRepository<
 
     /** Tìm subscriber theo confirm_token. */
     Optional<NewsletterSubscriberJpaEntity> findByConfirmToken(String confirmToken);
+
+    /** Tìm subscriber theo unsub_token. */
+    Optional<NewsletterSubscriberJpaEntity> findByUnsubToken(String unsubToken);
 }
