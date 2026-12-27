@@ -11,7 +11,7 @@ test('Newsletter E2E: double opt-in, manual campaign, auto POST_PUBLISHED email,
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Subscribe to Blogs System' })).toBeVisible();
   await page.getByPlaceholder('jamie@example.com').fill(uniqueEmail);
-  await page.getByRole('button', { name: 'Subscribe' }).click();
+  await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
   await expect(page.getByText('Check your inbox to confirm your subscription.')).toBeVisible();
 
   // 2. Poll Mailpit for the confirmation email and extract confirm link

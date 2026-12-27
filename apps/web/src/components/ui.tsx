@@ -81,3 +81,52 @@ export function Toast({ message, tone = 'success', onClose }: { message: string;
     </div>
   );
 }
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-gray-100 ${className}`} />;
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+      {icon && (
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-ghost-subtle text-ghost-muted">
+          {icon}
+        </div>
+      )}
+      <p className="text-sm font-semibold text-ghost-ink">{title}</p>
+      {description && <p className="mt-1 max-w-sm text-xs text-ghost-muted">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-ghost-ink">{title}</h1>
+        {description && <p className="mt-1 text-sm text-ghost-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExternalLink, Plus, Search, Star } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
-import { Toast } from '../components/ui';
+import { EmptyState, Skeleton, Toast } from '../components/ui';
 import { fetchAdminPosts, type PostStatus, type PostSummary } from '../lib/postApi';
 
 const TABS: { label: string; value?: PostStatus }[] = [
@@ -56,7 +56,7 @@ export function AdminPostsPage() {
       <div className="mx-auto max-w-5xl">
         {/* Ghost-style header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#15171A]">Posts</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ghost-ink">Posts</h1>
 
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -118,16 +118,27 @@ export function AdminPostsPage() {
         </div>
 
         {/* Posts list */}
-        <div className="overflow-hidden rounded-lg border border-[#E5EFF5] bg-white">
+        <div className="overflow-hidden rounded-lg border border-ghost-border bg-white">
           {loading ? (
-            <div className="px-5 py-12 text-center text-sm text-[#7C8B9A]">Loading posts...</div>
-          ) : posts.length === 0 ? (
-            <div className="px-5 py-14 text-center">
-              <p className="text-sm font-medium text-[#15171A]">No posts found</p>
-              <p className="mt-1 text-xs text-[#7C8B9A]">
-                Start writing your first post using the New post button.
-              </p>
+            <div className="divide-y divide-ghost-border">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center justify-between gap-4 px-5 py-4">
+                  <div className="flex flex-1 items-center gap-4">
+                    <Skeleton className="hidden h-10 w-16 shrink-0 rounded sm:block" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="h-3 w-1/3" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                </div>
+              ))}
             </div>
+          ) : posts.length === 0 ? (
+            <EmptyState
+              title="No posts found"
+              description="Start writing your first post using the New post button."
+            />
           ) : (
             <div className="divide-y divide-[#EEF2F6]">
               {posts.map((post) => {

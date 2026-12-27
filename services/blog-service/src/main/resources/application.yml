@@ -49,6 +49,8 @@ spring:
       retries: 3
 
 app:
+  site:
+    public-url: ${FRONTEND_URL:http://localhost:5173}
   posts:
     max-revisions: ${MAX_POST_REVISIONS:10}
   outbox:

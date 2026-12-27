@@ -13,6 +13,7 @@ export interface PostSummary {
   featured: boolean;
   readingTimeMin: number;
   tagIds: string[];
+  tags?: { id: string; name: string; slug: string }[];
   publishedAt: string | null;
   scheduledAt: string | null;
   trashedAt: string | null;

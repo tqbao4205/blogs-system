@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Mail, Plus, RefreshCw, Search, Send, Users, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { Skeleton } from '../components/ui';
 import {
   newsletterApi,
   type CampaignItem,
@@ -207,11 +208,14 @@ export function AdminNewsletterPage() {
                 </thead>
                 <tbody className="divide-y divide-ghost-border">
                   {loading ? (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-ghost-muted">
-                        Loading subscribers...
-                      </td>
-                    </tr>
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <tr key={i}>
+                        <td className="px-4 py-3"><Skeleton className="h-4 w-48" /></td>
+                        <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                        <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
+                        <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
+                      </tr>
+                    ))
                   ) : filteredSubscribers.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-ghost-muted">
@@ -260,11 +264,15 @@ export function AdminNewsletterPage() {
               </thead>
               <tbody className="divide-y divide-ghost-border">
                 {loading ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-ghost-muted">
-                      Loading campaigns...
-                    </td>
-                  </tr>
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <tr key={i}>
+                      <td className="px-4 py-3"><Skeleton className="h-4 w-52" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-4 w-24" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
+                      <td className="px-4 py-3 text-right"><Skeleton className="ml-auto h-6 w-14" /></td>
+                    </tr>
+                  ))
                 ) : campaigns.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-ghost-muted">

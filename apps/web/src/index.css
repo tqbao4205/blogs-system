@@ -2,16 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ghost-accent: #15171a;
+}
+
+.bg-ghost-brand {
+  background-color: var(--ghost-accent);
+}
+
+.text-ghost-brand {
+  color: var(--ghost-accent);
+}
+
+.border-ghost-brand {
+  border-color: var(--ghost-accent);
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Ghost-inspired typography for both TipTap editor (.ProseMirror) and Public Reader (.ghost-content) */
-.ghost-editor .ProseMirror,
-.ghost-content {
+.ghost-editor .ProseMirror {
   font-size: 18px;
   line-height: 1.75;
   color: #394047;
+}
+
+.ghost-content {
+  font-family: 'Newsreader', Georgia, Cambria, serif;
+  font-size: 19px;
+  line-height: 1.8;
+  color: #22252a;
+}
+
+.ghost-content h2,
+.ghost-content h3 {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.ghost-content :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  background: #f3f4f6;
+  color: #15171a;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem;
+}
+
+.ghost-content hr {
+  border: 0;
+  border-top: 1px solid #e5eff5;
+  margin: 2.5rem auto;
+  width: 30%;
 }
 
 .ghost-editor .ProseMirror {
@@ -103,14 +147,16 @@ body {
 
 .ghost-editor .ProseMirror a,
 .ghost-content a {
-  color: #1d4ed8;
+  color: #15171a;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: rgba(21, 23, 26, 0.35);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
 }
 
 .ghost-editor .ProseMirror a:hover,
 .ghost-content a:hover {
-  color: #1e40af;
+  text-decoration-color: #15171a;
 }
 
 .ghost-editor .ProseMirror a.ghost-btn,

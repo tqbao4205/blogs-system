@@ -90,7 +90,7 @@ export function BookmarksPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#15171A]">
-      <header className="sticky top-0 z-20 border-b border-[#E5EFF5] bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-ghost-line bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
           <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#626D79] hover:text-[#15171A]">
             <ArrowLeft className="h-4 w-4" />
@@ -136,7 +136,18 @@ export function BookmarksPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-[#7C8B9A]">Loading saved stories...</div>
+          <div className="divide-y divide-ghost-line rounded-2xl border border-ghost-line">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 p-5">
+                <div className="hidden h-20 w-28 shrink-0 animate-pulse rounded-lg bg-gray-100 sm:block" />
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="h-3 w-16 animate-pulse rounded bg-gray-100" />
+                  <div className="h-5 w-3/4 animate-pulse rounded bg-gray-100" />
+                  <div className="h-3.5 w-1/2 animate-pulse rounded bg-gray-100" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-[#E5EFF5] py-16 text-center">
             <p className="text-base font-medium text-[#394047]">No saved stories yet</p>

@@ -980,6 +980,17 @@ export function AdminPostEditorPage() {
           </div>
         </div>
       )}
+      {/* Subtle Ghost-style floating word count & reading time */}
+      {(() => {
+        const plainText = (contentHtml || markdown || '').replace(/<[^>]+>/g, ' ').trim();
+        const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+        const readMin = Math.max(1, Math.ceil(wordCount / 200));
+        return (
+          <div className="pointer-events-none fixed bottom-4 right-5 z-20 rounded-full border border-ghost-border bg-white/90 px-3 py-1 text-[11px] font-medium text-ghost-muted shadow-sm backdrop-blur">
+            {wordCount} {wordCount === 1 ? 'word' : 'words'} · {readMin} min read
+          </div>
+        );
+      })()}
     </div>
   );
 }

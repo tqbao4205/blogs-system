@@ -37,10 +37,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/tags/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/pages/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/settings").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seo/**").permitAll()
                         .requestMatchers("/api/v1/admin/tags/**").hasAuthority("tag:write")
                         .requestMatchers("/api/v1/admin/posts/**").hasAuthority("post:write")
                         .requestMatchers("/api/v1/admin/media/**").hasAuthority("media:write")
                         .requestMatchers("/api/v1/admin/pages/**").hasAuthority("page:write")
+                        .requestMatchers("/api/v1/admin/settings/**").hasAuthority("settings:write")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
