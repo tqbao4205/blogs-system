@@ -1,12 +1,15 @@
 package com.blogs.engagement.newsletter.infrastructure.persistence.adapter;
 
 import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
+import com.blogs.engagement.newsletter.domain.model.SubscriberStatus;
 import com.blogs.engagement.newsletter.domain.repository.NewsletterSubscriberRepository;
+import com.blogs.engagement.newsletter.infrastructure.persistence.entity.NewsletterSubscriberJpaEntity;
 import com.blogs.engagement.newsletter.infrastructure.persistence.mapper.NewsletterPersistenceMapper;
 import com.blogs.engagement.newsletter.infrastructure.persistence.repository.SpringDataNewsletterSubscriberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -32,6 +35,14 @@ public class NewsletterSubscriberRepositoryAdapter implements NewsletterSubscrib
     @Override
     public Optional<NewsletterSubscriber> findByUnsubToken(String unsubToken) {
         return springDataRepository.findByUnsubToken(unsubToken).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<NewsletterSubscriber> findAllForAdmin(SubscriberStatus status) {
+        List<NewsletterSubscriberJpaEntity> entities = status == null
+                ? springDataRepository.findAllByOrderByCreatedAtDesc()
+                : springDataRepository.findByStatusOrderByCreatedAtDesc(status);
+        return entities.stream().map(mapper::toDomain).toList();
     }
 
     @Override

@@ -1,7 +1,9 @@
 package com.blogs.engagement.newsletter.domain.repository;
 
 import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
+import com.blogs.engagement.newsletter.domain.model.SubscriberStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -23,6 +25,11 @@ public interface NewsletterSubscriberRepository {
      * Tìm subscriber theo unsubToken (dùng cho UC-29 hủy đăng ký 1-click).
      */
     Optional<NewsletterSubscriber> findByUnsubToken(String unsubToken);
+
+    /**
+     * Admin: lấy danh sách subscribers (lọc theo status nếu khác null), mới nhất trước (UC-66).
+     */
+    List<NewsletterSubscriber> findAllForAdmin(SubscriberStatus status);
 
     /**
      * Lưu mới hoặc cập nhật subscriber vào database.

@@ -4,6 +4,7 @@ import com.blogs.common.outbox.OutboxService;
 import com.blogs.common.web.ApiResponse;
 import com.blogs.engagement.newsletter.application.query.SubscriberResult;
 import com.blogs.engagement.newsletter.application.usecase.ConfirmSubscriptionUseCase;
+import com.blogs.engagement.newsletter.application.usecase.ListSubscribersUseCase;
 import com.blogs.engagement.newsletter.application.usecase.SubscribeNewsletterUseCase;
 import com.blogs.engagement.newsletter.application.usecase.UnsubscribeNewsletterUseCase;
 import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
@@ -13,6 +14,7 @@ import com.blogs.engagement.newsletter.infrastructure.persistence.adapter.Newsle
 import com.blogs.engagement.newsletter.infrastructure.persistence.entity.NewsletterSubscriberJpaEntity;
 import com.blogs.engagement.newsletter.infrastructure.persistence.mapper.NewsletterPersistenceMapper;
 import com.blogs.engagement.newsletter.infrastructure.persistence.repository.SpringDataNewsletterSubscriberRepository;
+import com.blogs.engagement.newsletter.interfaces.rest.AdminNewsletterController;
 import com.blogs.engagement.newsletter.interfaces.rest.NewsletterController;
 import com.blogs.engagement.newsletter.interfaces.rest.dto.SubscribeNewsletterRequest;
 import com.blogs.engagement.newsletter.interfaces.rest.dto.SubscriberResponse;
@@ -42,6 +44,7 @@ class NewsletterInfraAndControllerTest {
     @Mock private SubscribeNewsletterUseCase subscribeNewsletterUseCase;
     @Mock private ConfirmSubscriptionUseCase confirmSubscriptionUseCase;
     @Mock private UnsubscribeNewsletterUseCase unsubscribeNewsletterUseCase;
+    @Mock private ListSubscribersUseCase listSubscribersUseCase;
 
     @Test
     void subscriberRepositoryAdapter_mapsFindAndSave() {
@@ -56,11 +59,15 @@ class NewsletterInfraAndControllerTest {
         when(springDataRepo.findByEmail("a@b.com")).thenReturn(Optional.of(entity));
         when(springDataRepo.findByConfirmToken(sub.getConfirmToken())).thenReturn(Optional.of(entity));
         when(springDataRepo.findByUnsubToken(sub.getUnsubToken())).thenReturn(Optional.of(entity));
+        when(springDataRepo.findAllByOrderByCreatedAtDesc()).thenReturn(java.util.List.of(entity));
+        when(springDataRepo.findByStatusOrderByCreatedAtDesc(SubscriberStatus.PENDING)).thenReturn(java.util.List.of(entity));
         when(springDataRepo.save(any(NewsletterSubscriberJpaEntity.class))).thenReturn(entity);
 
         assertThat(adapter.findByEmail("a@b.com")).isPresent();
         assertThat(adapter.findByConfirmToken(sub.getConfirmToken())).isPresent();
         assertThat(adapter.findByUnsubToken(sub.getUnsubToken())).isPresent();
+        assertThat(adapter.findAllForAdmin(null)).hasSize(1);
+        assertThat(adapter.findAllForAdmin(SubscriberStatus.PENDING)).hasSize(1);
         NewsletterSubscriber saved = adapter.save(sub);
         assertThat(saved.getEmail()).isEqualTo("a@b.com");
     }
@@ -117,5 +124,18 @@ class NewsletterInfraAndControllerTest {
         ResponseEntity<ApiResponse<SubscriberResponse>> unsubResp = controller.unsubscribe("u-1");
         assertThat(unsubResp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(unsubResp.getBody().data().status()).isEqualTo(SubscriberStatus.UNSUBSCRIBED);
+    }
+
+    @Test
+    void adminNewsletterController_listsSubscribers() {
+        AdminNewsletterController adminController = new AdminNewsletterController(listSubscribersUseCase);
+        Instant now = Instant.now();
+        SubscriberResult item = new SubscriberResult(UUID.randomUUID(), "a@b.com", SubscriberStatus.ACTIVE, now, now);
+        when(listSubscribersUseCase.execute(SubscriberStatus.ACTIVE)).thenReturn(java.util.List.of(item));
+
+        ResponseEntity<ApiResponse<java.util.List<SubscriberResponse>>> resp =
+                adminController.listSubscribers(SubscriberStatus.ACTIVE);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(resp.getBody().data()).hasSize(1);
     }
 }

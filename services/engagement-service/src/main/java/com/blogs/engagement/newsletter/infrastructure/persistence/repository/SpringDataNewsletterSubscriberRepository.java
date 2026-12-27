@@ -1,8 +1,10 @@
 package com.blogs.engagement.newsletter.infrastructure.persistence.repository;
 
+import com.blogs.engagement.newsletter.domain.model.SubscriberStatus;
 import com.blogs.engagement.newsletter.infrastructure.persistence.entity.NewsletterSubscriberJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,4 +21,10 @@ public interface SpringDataNewsletterSubscriberRepository extends JpaRepository<
 
     /** Tìm subscriber theo unsub_token. */
     Optional<NewsletterSubscriberJpaEntity> findByUnsubToken(String unsubToken);
+
+    /** Admin: lấy toàn bộ subscribers, mới nhất trước (UC-66). */
+    List<NewsletterSubscriberJpaEntity> findAllByOrderByCreatedAtDesc();
+
+    /** Admin: lọc subscribers theo trạng thái, mới nhất trước (UC-66). */
+    List<NewsletterSubscriberJpaEntity> findByStatusOrderByCreatedAtDesc(SubscriberStatus status);
 }
