@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bookmark, Check, ChevronDown, LogOut, Search, User } from 'lucide-react';
 import { api, type ApiResponse } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { NewsletterSubscribeBox } from '../components/NewsletterSubscribeBox';
 import type { PostSummary } from '../lib/postApi';
 
 export function HomePage() {
@@ -430,6 +431,8 @@ export function HomePage() {
             )}
           </>
         )}
+
+        <NewsletterSubscribeBox />
       </main>
 
       <footer className="mt-16 border-t border-[#E5EFF5] py-8">

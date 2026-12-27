@@ -19,6 +19,9 @@ import { AdminPagesPage } from './pages/AdminPagesPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { AdminCommentsPage } from './pages/AdminCommentsPage';
+import { AdminNewsletterPage } from './pages/AdminNewsletterPage';
+import { NewsletterConfirmPage } from './pages/NewsletterConfirmPage';
+import { NewsletterUnsubscribePage } from './pages/NewsletterUnsubscribePage';
 
 export default function App() {
   return (
@@ -32,6 +35,8 @@ export default function App() {
           <Route path="/admin/login" element={<LoginPage isAdmin />} />
           <Route path="/auth/register" element={<RegisterPage />} />
           <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/newsletter/confirm" element={<NewsletterConfirmPage />} />
+          <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
           <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/account" element={<AccountPage />} />
@@ -44,6 +49,7 @@ export default function App() {
           <Route path="/admin/media" element={<AdminMediaPage />} />
           <Route path="/admin/tags" element={<AdminTagsPage />} />
           <Route path="/admin/comments" element={<AdminCommentsPage />} />
+          <Route path="/admin/newsletter" element={<AdminNewsletterPage />} />
           <Route path="/admin/members" element={<AdminMembersPage />} />
           <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
           <Route path="*" element={<Navigate to="/auth/login" replace />} />

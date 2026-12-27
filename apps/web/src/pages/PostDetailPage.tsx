@@ -6,6 +6,7 @@ import { bookmarkApi } from '../lib/bookmarkApi';
 import { useAuth } from '../context/AuthContext';
 import type { PostDetail } from '../lib/postApi';
 import { CommentsSection } from '../components/CommentsSection';
+import { NewsletterSubscribeBox } from '../components/NewsletterSubscribeBox';
 
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -124,6 +125,8 @@ export function PostDetailPage() {
             <CommentsSection postId={post.id} />
           </article>
         )}
+
+        <NewsletterSubscribeBox />
       </main>
 
       <footer className="mt-16 border-t border-[#E5EFF5] py-8">
