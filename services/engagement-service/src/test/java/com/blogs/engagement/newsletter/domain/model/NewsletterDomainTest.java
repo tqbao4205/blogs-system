@@ -1,0 +1,53 @@
+package com.blogs.engagement.newsletter.domain.model;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class NewsletterDomainTest {
+
+    @Test
+    void createNormalizesEmailAndGeneratesTokens() {
+        UUID userId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-27T01:00:00Z");
+
+        NewsletterSubscriber subscriber = NewsletterSubscriber.create("  Alice@Example.COM ", userId, now);
+
+        assertThat(subscriber.getId()).isNotNull();
+        assertThat(subscriber.getEmail()).isEqualTo("alice@example.com");
+        assertThat(subscriber.getUserId()).isEqualTo(userId);
+        assertThat(subscriber.getStatus()).isEqualTo(SubscriberStatus.PENDING);
+        assertThat(subscriber.getConfirmToken()).hasSize(32);
+        assertThat(subscriber.getUnsubToken()).hasSize(32);
+        assertThat(subscriber.getCreatedAt()).isEqualTo(now);
+        assertThat(subscriber.getConfirmedAt()).isNull();
+    }
+
+    @Test
+    void refreshForConfirmationRotatesTokenAndResetsToPending() {
+        Instant now = Instant.now();
+        NewsletterSubscriber existing = NewsletterSubscriber.create("bob@example.com", null, now);
+        UUID newUserId = UUID.randomUUID();
+
+        NewsletterSubscriber refreshed = existing.refreshForConfirmation(newUserId);
+
+        assertThat(refreshed.getId()).isEqualTo(existing.getId());
+        assertThat(refreshed.getUserId()).isEqualTo(newUserId);
+        assertThat(refreshed.getStatus()).isEqualTo(SubscriberStatus.PENDING);
+        assertThat(refreshed.getConfirmToken()).isNotEqualTo(existing.getConfirmToken());
+        assertThat(refreshed.getUnsubToken()).isEqualTo(existing.getUnsubToken());
+    }
+
+    @Test
+    void createRejectsBlankOrInvalidEmail() {
+        Instant now = Instant.now();
+        assertThatThrownBy(() -> NewsletterSubscriber.create("   ", null, now))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> NewsletterSubscriber.create("invalid-email", null, now))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

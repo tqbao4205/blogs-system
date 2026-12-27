@@ -1,0 +1,31 @@
+package com.blogs.engagement.newsletter.infrastructure.persistence.adapter;
+
+import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
+import com.blogs.engagement.newsletter.domain.repository.NewsletterSubscriberRepository;
+import com.blogs.engagement.newsletter.infrastructure.persistence.mapper.NewsletterPersistenceMapper;
+import com.blogs.engagement.newsletter.infrastructure.persistence.repository.SpringDataNewsletterSubscriberRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+
+/**
+ * Adapter cài đặt NewsletterSubscriberRepository ở tầng Infrastructure bằng Spring Data JPA.
+ */
+@Component
+@RequiredArgsConstructor
+public class NewsletterSubscriberRepositoryAdapter implements NewsletterSubscriberRepository {
+
+    private final SpringDataNewsletterSubscriberRepository springDataRepository;
+    private final NewsletterPersistenceMapper mapper;
+
+    @Override
+    public Optional<NewsletterSubscriber> findByEmail(String email) {
+        return springDataRepository.findByEmail(email).map(mapper::toDomain);
+    }
+
+    @Override
+    public NewsletterSubscriber save(NewsletterSubscriber subscriber) {
+        return mapper.toDomain(springDataRepository.save(mapper.toEntity(subscriber)));
+    }
+}

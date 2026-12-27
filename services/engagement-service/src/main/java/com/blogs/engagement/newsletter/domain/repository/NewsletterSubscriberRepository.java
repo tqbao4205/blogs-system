@@ -1,0 +1,21 @@
+package com.blogs.engagement.newsletter.domain.repository;
+
+import com.blogs.engagement.newsletter.domain.model.NewsletterSubscriber;
+
+import java.util.Optional;
+
+/**
+ * Port repository ở tầng domain cho entity NewsletterSubscriber.
+ */
+public interface NewsletterSubscriberRepository {
+
+    /**
+     * Tìm subscriber theo địa chỉ email (đã chuẩn hóa lowercase).
+     */
+    Optional<NewsletterSubscriber> findByEmail(String email);
+
+    /**
+     * Lưu mới hoặc cập nhật subscriber vào database.
+     */
+    NewsletterSubscriber save(NewsletterSubscriber subscriber);
+}
