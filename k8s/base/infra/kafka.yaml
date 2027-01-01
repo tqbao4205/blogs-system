@@ -1,0 +1,106 @@
+# ── 1. Service để các microservice kết nối tới Kafka qua "kafka:29092" ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: blogs-system
+spec:
+  selector:
+    app: kafka
+  ports:
+    # Cổng giao tiếp nội bộ giữa các Pod backend và Kafka
+    - name: internal
+      port: 29092
+      targetPort: 29092
+    # Cổng controller nội bộ của KRaft (dùng để bầu leader/quản lý cluster)
+    - name: controller
+      port: 29093
+      targetPort: 29093
+
+---
+# ── 2. StatefulSet cho Apache Kafka 3.9 chế độ KRaft (1 node, không cần Zookeeper) ──
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  namespace: blogs-system
+spec:
+  serviceName: kafka
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka
+  template:
+    metadata:
+      labels:
+        app: kafka
+    spec:
+      containers:
+        - name: kafka
+          image: apache/kafka:3.9.0
+          ports:
+            - containerPort: 29092
+              name: internal
+            - containerPort: 29093
+              name: controller
+          env:
+            # ID định danh duy nhất của broker này
+            - name: KAFKA_NODE_ID
+              value: "1"
+            # Chạy đồng thời vai trò broker (nhận/gửi message) và controller (quản lý metadata)
+            - name: KAFKA_PROCESS_ROLES
+              value: "broker,controller"
+            # Các địa chỉ Kafka mở để lắng nghe kết nối
+            - name: KAFKA_LISTENERS
+              value: "PLAINTEXT://:29092,CONTROLLER://:29093"
+            # Địa chỉ Kafka thông báo cho client (khớp với KAFKA_BOOTSTRAP_SERVERS trong ConfigMap)
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "PLAINTEXT://kafka:29092"
+            # Giao thức bảo mật cho từng listener (dev dùng PLAINTEXT)
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+            # Danh sách controller bỏ phiếu (1 node tự bầu chính nó)
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: "1@kafka:29093"
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: "CONTROLLER"
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: "PLAINTEXT"
+            # Replication factor = 1 vì chỉ chạy 1 broker duy nhất
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+              value: "1"
+            # Tự động tạo topic khi service gửi message vào topic chưa tồn tại
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: "true"
+            # ID cố định của cụm Kafka KRaft (giống trong infra/docker-compose.yml)
+            - name: CLUSTER_ID
+              value: "MkU3OEVBNTcwNTJENDM2Qk"
+          # Gắn ổ đĩa bền vững để lưu message/topic/offset khi Pod restart
+          volumeMounts:
+            - name: kafka-data
+              mountPath: /var/lib/kafka/data
+          # Readiness probe: kiểm tra cổng TCP 29092 đã mở chưa
+          readinessProbe:
+            tcpSocket:
+              port: 29092
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          # Liveness probe: tự restart nếu Kafka ngừng lắng nghe cổng 29092
+          livenessProbe:
+            tcpSocket:
+              port: 29092
+            initialDelaySeconds: 40
+            periodSeconds: 20
+  # Tự động tạo PVC 5Gi riêng cho Pod kafka-0
+  volumeClaimTemplates:
+    - metadata:
+        name: kafka-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

@@ -1,0 +1,28 @@
+# Phiên bản API của Kustomize
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Kế thừa toàn bộ resource từ k8s/base
+resources:
+  - ../../base
+
+# Tự động đổi tên và tag cả 6 image từ bản local sang GitHub Container Registry (ghcr.io)
+images:
+  - name: blogs/api-gateway
+    newName: ghcr.io/tqbao4205/blogs-system/api-gateway
+    newTag: v1.0.0
+  - name: blogs/identity-service
+    newName: ghcr.io/tqbao4205/blogs-system/identity-service
+    newTag: v1.0.0
+  - name: blogs/notification-service
+    newName: ghcr.io/tqbao4205/blogs-system/notification-service
+    newTag: v1.0.0
+  - name: blogs/blog-service
+    newName: ghcr.io/tqbao4205/blogs-system/blog-service
+    newTag: v1.0.0
+  - name: blogs/engagement-service
+    newName: ghcr.io/tqbao4205/blogs-system/engagement-service
+    newTag: v1.0.0
+  - name: blogs/web
+    newName: ghcr.io/tqbao4205/blogs-system/web
+    newTag: v1.0.0

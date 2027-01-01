@@ -1,0 +1,218 @@
+{
+  "realm": "blogs-system",
+  "enabled": true,
+  "displayName": "Blogs System",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "passwordPolicy": "length(8) and digits(1) and lowerCase(1) and notEmail(undefined) and passwordHistory(3)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 900,
+  "maxFailureWaitSeconds": 900,
+  "quickLoginCheckMilliSeconds": 1000,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 86400,
+  "ssoSessionMaxLifespan": 86400,
+  "ssoSessionIdleTimeoutRememberMe": 2592000,
+  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "actionTokenGeneratedByAdminLifespan": 86400,
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@blogs.local",
+    "fromDisplayName": "Blogs System",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "profile:write",
+        "description": "Manage own profile, password, and newsletter preference"
+      },
+      {
+        "name": "bookmark:write",
+        "description": "Add, remove, and view bookmarked posts"
+      },
+      {
+        "name": "comment:write",
+        "description": "Create, reply to, edit, and delete own comments"
+      },
+      {
+        "name": "comment:report",
+        "description": "Report violating comments"
+      },
+      {
+        "name": "analytics:read",
+        "description": "View admin dashboard and analytics"
+      },
+      {
+        "name": "post:write",
+        "description": "Manage posts, revisions, preview drafts, publish, and schedule"
+      },
+      {
+        "name": "page:write",
+        "description": "Manage and publish static pages"
+      },
+      {
+        "name": "tag:write",
+        "description": "Manage tags"
+      },
+      {
+        "name": "media:write",
+        "description": "Upload and delete media assets"
+      },
+      {
+        "name": "comment:moderate",
+        "description": "Moderate all comments and handle reports"
+      },
+      {
+        "name": "user:manage",
+        "description": "Manage member accounts (suspend/unsuspend)"
+      },
+      {
+        "name": "newsletter:manage",
+        "description": "Manage newsletter campaigns and retries"
+      },
+      {
+        "name": "settings:write",
+        "description": "Update site settings and navigation"
+      },
+      {
+        "name": "member",
+        "description": "Registered reader account",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "profile:write",
+            "bookmark:write",
+            "comment:write",
+            "comment:report"
+          ]
+        }
+      },
+      {
+        "name": "admin",
+        "description": "Blog owner with full administrative access",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "member",
+            "analytics:read",
+            "post:write",
+            "page:write",
+            "tag:write",
+            "media:write",
+            "comment:moderate",
+            "user:manage",
+            "newsletter:manage",
+            "settings:write"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "blogs-web",
+      "name": "Blogs Web Reader",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "blogs-admin",
+      "name": "Blogs Admin Portal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/admin/*",
+        "http://localhost:5173/admin/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "client.session.max.lifespan": "604800"
+      }
+    },
+    {
+      "clientId": "identity-service",
+      "name": "Identity Service (Admin API)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "identity-service-dev-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-identity-service",
+      "enabled": true,
+      "serviceAccountClientId": "identity-service",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "providerId": "google",
+      "enabled": false,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "config": {
+        "clientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+        "clientSecret": "REPLACE_WITH_GOOGLE_CLIENT_SECRET",
+        "defaultScope": "openid email profile"
+      }
+    },
+    {
+      "alias": "github",
+      "providerId": "github",
+      "enabled": false,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "config": {
+        "clientId": "REPLACE_WITH_GITHUB_CLIENT_ID",
+        "clientSecret": "REPLACE_WITH_GITHUB_CLIENT_SECRET",
+        "defaultScope": "read:user user:email"
+      }
+    }
+  ]
+}

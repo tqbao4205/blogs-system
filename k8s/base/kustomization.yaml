@@ -1,0 +1,43 @@
+# Phiên bản API của Kustomize
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Namespace mặc định cho toàn bộ resource trong bộ base này
+namespace: blogs-system
+
+# Danh sách tất cả file YAML sẽ được gom lại và apply cùng 1 lệnh:
+#   kubectl apply -k k8s/base
+resources:
+  # ── Nhóm A: Cấu hình nền tảng ──
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+
+  # ── Nhóm B: Hạ tầng ──
+  - infra/postgres.yaml
+  - infra/redis.yaml
+  - infra/kafka.yaml
+  - infra/minio.yaml
+  - infra/keycloak.yaml
+  - infra/mailpit.yaml
+
+  # ── Nhóm C: 5 Spring Boot microservices + Frontend Web ──
+  - services/api-gateway.yaml
+  - services/identity-service.yaml
+  - services/notification-service.yaml
+  - services/blog-service.yaml
+  - services/engagement-service.yaml
+  - web.yaml
+
+  # ── Nhóm D: Cổng vào Ingress ──
+  - ingress.yaml
+
+# Tự động tạo ConfigMap "keycloak-realm" từ file realm-export.json nằm trong k8s/base/infra/
+# (Kustomize yêu cầu file nguồn của configMapGenerator phải nằm bên trong hoặc dưới k8s/base/)
+configMapGenerator:
+  - name: keycloak-realm
+    files:
+      - infra/realm-export.json
+    options:
+      # Giữ nguyên tên "keycloak-realm" (không gắn chuỗi hash ngẫu nhiên) để keycloak.yaml tham chiếu được
+      disableNameSuffixHash: true

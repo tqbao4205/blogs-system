@@ -1,0 +1,61 @@
+# ── 1. Service nội bộ để api-gateway gọi tới identity-service qua "identity-service:8081" ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-service
+  namespace: blogs-system
+spec:
+  selector:
+    app: identity-service
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+
+---
+# ── 2. Deployment cho identity-service (quản lý auth, user profile, audit logs, Keycloak Admin) ──
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-service
+  namespace: blogs-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: identity-service
+  template:
+    metadata:
+      labels:
+        app: identity-service
+    spec:
+      containers:
+        - name: identity-service
+          image: blogs/identity-service:local
+          ports:
+            - containerPort: 8081
+              name: http
+          # Nạp biến môi trường chung từ ConfigMap và mật khẩu/secret từ Secret
+          envFrom:
+            - configMapRef:
+                name: blogs-config
+            - secretRef:
+                name: blogs-secrets
+          # Ghi đè riêng tên database cho service này (khớp với DB mặc định của postgres.yaml)
+          env:
+            - name: POSTGRES_DB
+              value: "identity_db"
+          # Readiness probe: chỉ nhận request khi Spring Boot + Flyway + DB đều sẵn sàng
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          # Liveness probe: K8s tự restart Pod nếu service bị treo
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 60
+            periodSeconds: 20

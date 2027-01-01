@@ -1,0 +1,112 @@
+# ── 1. ConfigMap chứa script khởi tạo các database phụ khi Postgres chạy lần đầu ──
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-sql
+  namespace: blogs-system
+data:
+  # Postgres tự động chạy mọi file .sql trong /docker-entrypoint-initdb.d/ ở lần khởi tạo đầu tiên
+  init-databases.sql: |
+    SELECT 'CREATE DATABASE keycloak_db'
+    WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak_db')\gexec
+
+    SELECT 'CREATE DATABASE blog_db'
+    WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'blog_db')\gexec
+
+    SELECT 'CREATE DATABASE engagement_db'
+    WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'engagement_db')\gexec
+
+---
+# ── 2. Service để các Pod khác kết nối tới Postgres qua tên DNS "postgres:5432" ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: blogs-system
+spec:
+  # Chọn đúng Pod có label app: postgres
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+
+---
+# ── 3. StatefulSet cho PostgreSQL 16 (dùng StatefulSet vì database cần lưu trữ bền vững) ──
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: blogs-system
+spec:
+  # Tên Service quản lý StatefulSet
+  serviceName: postgres
+  # Số lượng bản sao (1 instance cho môi trường dev/local)
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          # Image PostgreSQL 16 bản Alpine nhẹ
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          # Nạp biến môi trường user/password từ Secret blogs-secrets
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: blogs-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: blogs-secrets
+                  key: POSTGRES_PASSWORD
+            # Database mặc định được tạo tự động cho identity-service
+            - name: POSTGRES_DB
+              value: identity_db
+            # Thư mục con giúp tránh lỗi "lost+found" trên một số PVC cloud
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          # Gắn ổ đĩa bền vững (PVC) và script init-databases.sql vào container
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          # Readiness probe: K8s chỉ đánh dấu Pod "Ready" khi Postgres sẵn sàng nhận kết nối
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # Liveness probe: K8s tự restart Pod nếu Postgres bị treo
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+      volumes:
+        # Khai báo volume từ ConfigMap postgres-init-sql ở trên
+        - name: init-sql
+          configMap:
+            name: postgres-init-sql
+  # Tự động tạo PersistentVolumeClaim (PVC) 5Gi để dữ liệu không mất khi Pod restart
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

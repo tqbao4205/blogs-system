@@ -1,0 +1,51 @@
+# ── 1. Service nội bộ để Ingress chuyển traffic giao diện web vào Pod Nginx cổng 80 ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: blogs-system
+spec:
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+
+---
+# ── 2. Deployment cho Frontend React/Vite (chạy bằng Nginx phục vụ static files) ──
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: blogs-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: blogs/web:local
+          ports:
+            - containerPort: 80
+              name: http
+          # Readiness probe: kiểm tra Nginx trả về trang chủ "/" thành công (HTTP 200)
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # Liveness probe: K8s tự restart Pod nếu Nginx bị treo
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 15

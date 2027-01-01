@@ -1,0 +1,83 @@
+# ── 1. Service để các Pod kết nối tới MinIO qua "minio:9000" (API) và "minio:9001" (Console) ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: blogs-system
+spec:
+  selector:
+    app: minio
+  ports:
+    # Cổng API tương thích S3 để backend upload/đọc file media
+    - name: api
+      port: 9000
+      targetPort: 9000
+    # Cổng giao diện web quản trị MinIO Console
+    - name: console
+      port: 9001
+      targetPort: 9001
+
+---
+# ── 2. StatefulSet cho MinIO (cần ổ đĩa bền vững để giữ file ảnh đã upload) ──
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minio
+  namespace: blogs-system
+spec:
+  serviceName: minio
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+        - name: minio
+          # Dùng cùng image với infra/docker-compose.yml
+          image: bitnamilegacy/minio:latest
+          ports:
+            - containerPort: 9000
+              name: api
+            - containerPort: 9001
+              name: console
+          # Nạp tài khoản quản trị MinIO từ Secret blogs-secrets
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: blogs-secrets
+                  key: MINIO_ROOT_USER
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: blogs-secrets
+                  key: MINIO_ROOT_PASSWORD
+          # Gắn ổ đĩa bền vững vào /bitnami/minio/data
+          volumeMounts:
+            - name: minio-data
+              mountPath: /bitnami/minio/data
+          # Readiness probe: kiểm tra cổng TCP 9000 đã sẵn sàng chưa
+          readinessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # Liveness probe: tự restart nếu MinIO ngừng phản hồi
+          livenessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+  # Tự động tạo PVC 5Gi riêng cho Pod minio-0
+  volumeClaimTemplates:
+    - metadata:
+        name: minio-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

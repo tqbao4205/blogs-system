@@ -1,0 +1,15 @@
+# Phiên bản API của Kubernetes dùng cho resource Namespace (v1 là nhóm core)
+apiVersion: v1
+
+# Loại resource muốn tạo: Namespace dùng để gom nhóm và cô lập tài nguyên của dự án
+kind: Namespace
+
+# Thông tin định danh của resource
+metadata:
+  # Tên namespace (mọi Service, Deployment, Secret của dự án sẽ nằm trong namespace này)
+  name: blogs-system
+
+  # Nhãn (labels) giúp lọc, tìm kiếm và quản lý tài nguyên dễ dàng bằng kubectl
+  labels:
+    app.kubernetes.io/name: blogs-system
+    app.kubernetes.io/part-of: blogs-system

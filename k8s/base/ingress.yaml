@@ -1,0 +1,51 @@
+# Phiên bản API của Kubernetes dành cho Ingress
+apiVersion: networking.k8s.io/v1
+
+# Loại resource: Ingress là "cổng vào" (HTTP/HTTPS reverse proxy) đưa traffic từ bên ngoài vào cluster
+kind: Ingress
+
+metadata:
+  name: blogs-ingress
+  namespace: blogs-system
+  annotations:
+    # Tăng giới hạn kích thước upload file (khớp với max-request-size: 12MB của blog-service)
+    nginx.ingress.kubernetes.io/proxy-body-size: "15m"
+    # Giữ kết nối WebSocket lâu hơn cho realtime comments
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+
+spec:
+  # Chỉ định sử dụng Nginx Ingress Controller
+  ingressClassName: nginx
+
+  # Danh sách quy tắc định tuyến theo tên miền (host)
+  rules:
+    - host: blogs.local
+      http:
+        paths:
+          # Quy tắc 1: Mọi request REST API "/api/..." được chuyển thẳng tới api-gateway:8000
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8000
+
+          # Quy tắc 2: Kết nối WebSocket realtime comments "/ws/comments/..." cũng đi qua api-gateway:8000
+          - path: /ws/comments
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8000
+
+          # Quy tắc 3: Tất cả đường dẫn còn lại "/" được chuyển tới frontend web (Nginx):80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

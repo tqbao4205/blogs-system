@@ -1,0 +1,18 @@
+# Bước 1: Loại bỏ metadata Git, IDE và cấu hình agent không cần cho Docker build
+.git
+.gitignore
+.idea
+.agents
+.DS_Store
+
+# Bước 2: Loại bỏ artifact build local để Docker tự build sạch bên trong container
+**/target
+**/node_modules
+apps/web/dist
+
+# Bước 3: Loại bỏ kết quả test, tài liệu và file hạ tầng không liên quan tới app image
+test-results
+apps/web/test-results
+docs
+infra
+k8s

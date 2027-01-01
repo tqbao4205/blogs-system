@@ -1,0 +1,62 @@
+# Phiên bản API của Kubernetes cho ConfigMap (v1 là nhóm core)
+apiVersion: v1
+
+# Loại resource: ConfigMap lưu các biến môi trường KHÔNG nhạy cảm (không chứa mật khẩu/secret)
+kind: ConfigMap
+
+metadata:
+  # Tên ConfigMap, các Deployment sẽ tham chiếu tới tên này để nạp biến môi trường
+  name: blogs-config
+  # Đặt chung namespace với toàn bộ dự án
+  namespace: blogs-system
+
+# Danh sách cặp key: value (tất cả giá trị trong ConfigMap đều là chuỗi)
+data:
+  # ── PostgreSQL ──
+  # Tên Service của PostgreSQL trong K8s (DNS nội bộ tự phân giải tới Pod postgres)
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
+
+  # ── Redis ──
+  # Tên Service của Redis và cổng mặc định
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+
+  # ── Kafka (KRaft) ──
+  # Listener nội bộ trong K8s (trùng với KAFKA_ADVERTISED_LISTENERS ở kafka.yaml)
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+  # Các topic Kafka được dùng chung giữa producer và consumer
+  KAFKA_USER_EVENTS_TOPIC: "identity.user-events"
+  KAFKA_BLOG_EVENTS_TOPIC: "blog.post-events"
+  KAFKA_NEWSLETTER_EVENTS_TOPIC: "engagement.newsletter-events"
+
+  # ── Keycloak IAM ──
+  # URL nội bộ để identity-service gọi Keycloak Admin API bên trong cluster
+  KEYCLOAK_URL: "http://keycloak:8080"
+  # Issuer URI để verify JWT (cần khớp với claim "iss" trong token Keycloak phát hành)
+  KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/blogs-system"
+  KEYCLOAK_REALM: "blogs-system"
+  KEYCLOAK_ADMIN_CLIENT_ID: "identity-service"
+  KEYCLOAK_DB: "keycloak_db"
+
+  # ── MinIO Object Storage ──
+  # Endpoint nội bộ để backend upload/đọc file từ MinIO
+  MINIO_ENDPOINT: "http://minio:9000"
+  # Public URL trả về cho trình duyệt (khi có Ingress/domain thật sẽ đổi thành URL public)
+  MINIO_PUBLIC_URL: "http://minio:9000"
+  MINIO_BUCKET: "blogs-media"
+
+  # ── Mailpit (SMTP test cho notification-service) ──
+  MAIL_HOST: "mailpit"
+  MAIL_PORT: "1025"
+  MAIL_FROM: "noreply@blogs.local"
+
+  # ── URL Frontend & định tuyến nội bộ cho API Gateway ──
+  # Domain frontend (dùng cho CORS, link xác thực email, SEO)
+  FRONTEND_URL: "http://blogs.local"
+  # API Gateway gọi sang các service khác thông qua tên Kubernetes Service
+  IDENTITY_SERVICE_URL: "http://identity-service:8081"
+  BLOG_SERVICE_URL: "http://blog-service:8083"
+  ENGAGEMENT_SERVICE_URL: "http://engagement-service:8084"
+  # Kết nối WebSocket cho realtime comments
+  ENGAGEMENT_WS_URL: "ws://engagement-service:8084"
