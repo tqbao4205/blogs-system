@@ -33,7 +33,7 @@ class IdentityEventConsumerTest {
     }
 
     @Test
-    void processesWelcomeAndSkipsDuplicateEvent() {
+    void skipsWelcomeEmailAndDuplicateUserRegisteredEvent() {
         String payload = "{\"eventId\":\"e1\",\"eventType\":\"USER_REGISTERED\",\"email\":\"a@b.com\",\"displayName\":\"Alice\"}";
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent("blogs:notif:processed:e1", "1", Duration.ofHours(24)))
@@ -42,7 +42,7 @@ class IdentityEventConsumerTest {
         consumer.onIdentityEvent(payload);
         consumer.onIdentityEvent(payload);
 
-        verify(emailService).sendWelcomeEmail("a@b.com", "Alice");
+        verify(emailService, never()).sendWelcomeEmail(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -60,10 +60,10 @@ class IdentityEventConsumerTest {
 
     @Test
     void deletesIdempotencyKeyWhenEmailSendingFails() {
-        String payload = "{\"eventId\":\"e4\",\"eventType\":\"USER_REGISTERED\",\"email\":\"a@b.com\",\"displayName\":\"Alice\"}";
+        String payload = "{\"eventId\":\"e4\",\"eventType\":\"VERIFICATION_EMAIL_REQUESTED\",\"email\":\"a@b.com\",\"displayName\":\"Alice\",\"verificationToken\":\"t1\"}";
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent("blogs:notif:processed:e4", "1", Duration.ofHours(24))).thenReturn(true);
-        doThrow(new RuntimeException("SMTP down")).when(emailService).sendWelcomeEmail("a@b.com", "Alice");
+        doThrow(new RuntimeException("SMTP down")).when(emailService).sendVerificationEmail("a@b.com", "Alice", "t1");
 
         assertThatThrownBy(() -> consumer.onIdentityEvent(payload))
                 .isInstanceOf(IllegalStateException.class);
