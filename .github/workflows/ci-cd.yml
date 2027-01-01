@@ -156,7 +156,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
       - name: Quét lỗ hổng bảo mật image bằng Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           image-ref: ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ steps.meta.outputs.short_sha }}
           format: table
