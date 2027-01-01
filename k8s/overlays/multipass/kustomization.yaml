@@ -10,19 +10,19 @@ resources:
 images:
   - name: blogs/api-gateway
     newName: ghcr.io/tqbao4205/blogs-system/api-gateway
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
   - name: blogs/identity-service
     newName: ghcr.io/tqbao4205/blogs-system/identity-service
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
   - name: blogs/notification-service
     newName: ghcr.io/tqbao4205/blogs-system/notification-service
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
   - name: blogs/blog-service
     newName: ghcr.io/tqbao4205/blogs-system/blog-service
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
   - name: blogs/engagement-service
     newName: ghcr.io/tqbao4205/blogs-system/engagement-service
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
   - name: blogs/web
     newName: ghcr.io/tqbao4205/blogs-system/web
-    newTag: sha-caba46a
+    newTag: sha-dcc8760
