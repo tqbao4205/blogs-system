@@ -52,10 +52,10 @@ spec:
               port: 8081
             initialDelaySeconds: 30
             periodSeconds: 10
-          # Liveness probe: K8s tự restart Pod nếu service bị treo
+          # Liveness probe: cho Spring Boot đủ thời gian khởi động trên VM Multipass
           livenessProbe:
             httpGet:
               path: /actuator/health
               port: 8081
-            initialDelaySeconds: 60
+            initialDelaySeconds: 180
             periodSeconds: 20
