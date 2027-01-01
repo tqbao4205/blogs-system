@@ -1,0 +1,26 @@
+name: Validate Kubernetes Manifests
+
+# Chỉ chạy khi có thay đổi trong thư mục k8s/
+on:
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "k8s/**"
+
+jobs:
+  kustomize-validate:
+    name: Kustomize Render Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Render k8s/overlays/local
+        run: kubectl kustomize k8s/overlays/local > /dev/null
+
+      - name: Render k8s/overlays/multipass
+        run: kubectl kustomize k8s/overlays/multipass > /dev/null

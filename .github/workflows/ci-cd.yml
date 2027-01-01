@@ -1,0 +1,193 @@
+name: Blogs System CI/CD
+
+# ── Bước 1: Khi nào pipeline chạy ──
+on:
+  push:
+    branches: [main]
+    # Bỏ qua các file tài liệu để không tốn phút chạy CI vô ích
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+
+# ── Quyền cho GITHUB_TOKEN tự động (KHÔNG cần tạo PAT thủ công) ──
+permissions:
+  contents: write   # Để job update-k8s-manifests commit tag mới vào kustomization.yaml
+  packages: write   # Để đẩy 6 Docker image lên ghcr.io
+
+# ── Biến môi trường dùng chung cho toàn workflow ──
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/tqbao4205/blogs-system
+
+jobs:
+  # ══════════════════════════════════════════════════════════════
+  # Job 1: Build & chạy unit test cho 5 Spring Boot microservices
+  # ══════════════════════════════════════════════════════════════
+  test-backend:
+    name: Backend Test (Maven)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21 (Temurin) + cache Maven (~/.m2)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Maven unit tests
+        run: mvn -B test
+
+      # Tùy chọn SonarQube: chỉ chạy khi bạn đã thêm Secret SONAR_TOKEN và SONAR_HOST_URL trên GitHub
+      - name: SonarQube analysis (chạy khi đã cấu hình SONAR_TOKEN)
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          mvn -B sonar:sonar \
+            -Dsonar.projectKey=blogs-system \
+            -Dsonar.host.url="${SONAR_HOST_URL}" \
+            -Dsonar.token="${SONAR_TOKEN}"
+
+  # ══════════════════════════════════════════════════════════════
+  # Job 2: Cài dependency & build Frontend React/Vite
+  # ══════════════════════════════════════════════════════════════
+  test-frontend:
+    name: Frontend Build (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20 + cache npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+  # ══════════════════════════════════════════════════════════════
+  # Job 3: Build & Push song song 6 Docker images lên GHCR + Quét Trivy
+  # ══════════════════════════════════════════════════════════════
+  build-and-push:
+    name: Build, Scan & Push (${{ matrix.service }})
+    # Chỉ chạy khi 2 job test ở trên PASS và đang ở nhánh main (không push image từ PR)
+    needs: [test-backend, test-frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    # Matrix chạy song song cả 6 service
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api-gateway
+            context: .
+            file: services/Dockerfile
+            build_args: SERVICE_NAME=api-gateway
+          - service: identity-service
+            context: .
+            file: services/Dockerfile
+            build_args: SERVICE_NAME=identity-service
+          - service: notification-service
+            context: .
+            file: services/Dockerfile
+            build_args: SERVICE_NAME=notification-service
+          - service: blog-service
+            context: .
+            file: services/Dockerfile
+            build_args: SERVICE_NAME=blog-service
+          - service: engagement-service
+            context: .
+            file: services/Dockerfile
+            build_args: SERVICE_NAME=engagement-service
+          - service: web
+            context: apps/web
+            file: apps/web/Dockerfile
+            build_args: ""
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx (hỗ trợ cache layer)
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute short commit SHA tag
+        id: meta
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build & Push image lên GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          build-args: ${{ matrix.build_args }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ steps.meta.outputs.short_sha }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest
+          # Lưu cache layer trên GitHub Actions để lần build sau nhanh hơn rất nhiều
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Quét lỗ hổng bảo mật image bằng Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ steps.meta.outputs.short_sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          # Đặt '0' để cảnh báo trên log; đổi thành '1' nếu muốn chặn pipeline khi có lỗi CRITICAL/HIGH
+          exit-code: "0"
+
+  # ══════════════════════════════════════════════════════════════
+  # Job 4 (CD / GitOps): Tự động cập nhật tag mới trong k8s/overlays/multipass
+  # ══════════════════════════════════════════════════════════════
+  update-k8s-manifests:
+    name: Update Kustomize Image Tags (GitOps)
+    needs: [build-and-push]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Compute short commit SHA tag
+        id: meta
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Cập nhật newTag cho cả 6 image trong k8s/overlays/multipass/kustomization.yaml
+        run: |
+          sed -i "s/newTag: .*/newTag: sha-${{ steps.meta.outputs.short_sha }}/" k8s/overlays/multipass/kustomization.yaml
+          git diff k8s/overlays/multipass/kustomization.yaml
+
+      - name: Commit & push thay đổi với [skip ci] để tránh lặp vô hạn
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8s/overlays/multipass/kustomization.yaml
+          git commit -m "chore(k8s): bump image tags to sha-${{ steps.meta.outputs.short_sha }} [skip ci]"
+          git push
