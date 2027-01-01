@@ -87,13 +87,13 @@ spec:
           readinessProbe:
             tcpSocket:
               port: 29092
-            initialDelaySeconds: 20
+            initialDelaySeconds: 60
             periodSeconds: 10
-          # Liveness probe: tự restart nếu Kafka ngừng lắng nghe cổng 29092
+          # Liveness probe: cho Kafka đủ thời gian khởi động KRaft trước khi kiểm tra
           livenessProbe:
             tcpSocket:
               port: 29092
-            initialDelaySeconds: 40
+            initialDelaySeconds: 120
             periodSeconds: 20
   # Tự động tạo PVC 5Gi riêng cho Pod kafka-0
   volumeClaimTemplates:
