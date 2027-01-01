@@ -127,6 +127,9 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      - name: Setup QEMU (hỗ trợ build đa kiến trúc amd64 & arm64 cho Mac/Multipass)
+        uses: docker/setup-qemu-action@v3
+
       - name: Setup Docker Buildx (hỗ trợ cache layer)
         uses: docker/setup-buildx-action@v3
 
@@ -147,6 +150,7 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
           build-args: ${{ matrix.build_args }}
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ steps.meta.outputs.short_sha }}
